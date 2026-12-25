@@ -100,7 +100,13 @@ export default {
       const cached = await cache.match(cacheKey);
       if (cached) {
         const cachedAnswer = await cached.json();
-        return Response.json({ ...cachedAnswer, cacheHit: true, serverProcessingMs: 0 }, { headers: corsHeaders });
+        const currentOption = safeOptions.find((option) => option.label.toUpperCase() === String(cachedAnswer.optionLabel || "").toUpperCase());
+        return Response.json({
+          ...cachedAnswer,
+          optionBounds: currentOption?.bounds || null,
+          cacheHit: true,
+          serverProcessingMs: 0
+        }, { headers: corsHeaders });
       }
 
       const prompt = [
