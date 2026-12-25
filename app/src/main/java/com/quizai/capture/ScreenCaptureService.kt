@@ -36,6 +36,7 @@ class ScreenCaptureService : Service() {
     private var projectionCallback: MediaProjection.Callback? = null
     private val stopped = AtomicBoolean(false)
     private val captureRequested = AtomicBoolean(false)
+    private val requestInProgress = AtomicBoolean(false)
     private var frameBusy = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -45,9 +46,18 @@ class ScreenCaptureService : Service() {
             stopSession()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_CAPTURE_COMPLETE) {
+            requestInProgress.set(false)
+            captureRequested.set(false)
+            return START_STICKY
+        }
         if (intent?.action == ACTION_CAPTURE_NOW) {
-            if (projection == null) sendFailure("ضبط صفحه فعال نیست؛ ابتدا دستیار را از داخل QuizAI شروع کن.")
-            else captureRequested.set(true)
+            if (projection == null) {
+                sendFailure("ضبط صفحه فعال نیست؛ ابتدا دستیار را از داخل QuizAI شروع کن.")
+            } else if (requestInProgress.compareAndSet(false, true)) {
+                captureRequested.set(true)
+            }
+            // Ignore repeated taps until the current OCR + answer cycle completes.
             return START_STICKY
         }
         if (projection != null) return START_STICKY
@@ -151,6 +161,8 @@ class ScreenCaptureService : Service() {
         sendBroadcast(Intent(ACTION_CAPTURE_STATUS).setPackage(packageName).putExtra(EXTRA_ERROR_MESSAGE, message))
     }
     private fun sendFailure(message: String) {
+        captureRequested.set(false)
+        requestInProgress.set(false)
         sendBroadcast(Intent(ACTION_CAPTURE_FAILED).setPackage(packageName).putExtra(EXTRA_ERROR_MESSAGE, message))
     }
 
@@ -162,7 +174,7 @@ class ScreenCaptureService : Service() {
         runCatching { projectionCallback?.let { active?.unregisterCallback(it) } }; projectionCallback = null
         if (stopProjection) runCatching { active?.stop() }
         handler?.removeCallbacksAndMessages(null); worker?.quitSafely()
-        worker = null; handler = null; captureRequested.set(false)
+        worker = null; handler = null; captureRequested.set(false); requestInProgress.set(false)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
         sendBroadcast(Intent(ACTION_CAPTURE_STOPPED).setPackage(packageName))
     }
@@ -182,6 +194,7 @@ class ScreenCaptureService : Service() {
         const val ACTION_CAPTURE_STOPPED = "com.quizai.capture.STOPPED"
         const val ACTION_STOP = "com.quizai.capture.STOP"
         const val ACTION_CAPTURE_NOW = "com.quizai.capture.CAPTURE_NOW"
+        const val ACTION_CAPTURE_COMPLETE = "com.quizai.capture.COMPLETE"
         const val EXTRA_FILE_PATH = "filePath"
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_RESULT_DATA = "resultData"
