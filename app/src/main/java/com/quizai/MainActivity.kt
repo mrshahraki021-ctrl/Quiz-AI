@@ -229,9 +229,9 @@ private fun StudioScreen(onBack: () -> Unit) {
                             .putExtra(
                                 AnswerOverlayService.EXTRA_ANSWER,
                                 if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) {
-                                    "پاسخ مطمئن پیدا نشد\\n${resultAnswer.explanation}"
+                                    "پاسخ مطمئن پیدا نشد\n${resultAnswer.explanation}"
                                 } else {
-                                    "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\\n${resultAnswer.explanation}"
+                                    "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\n${resultAnswer.explanation}"
                                 }
                             )
                         ContextCompat.startForegroundService(context, overlayIntent)
@@ -254,6 +254,11 @@ private fun StudioScreen(onBack: () -> Unit) {
             val service = Intent(context, ScreenCaptureService::class.java)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
+            if (Settings.canDrawOverlays(context)) {
+                val overlayLoading = Intent(context, AnswerOverlayService::class.java)
+                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "در حال دریافت تصویر از صفحه و تحلیل سؤال…")
+                ContextCompat.startForegroundService(context, overlayLoading)
+            }
             ContextCompat.startForegroundService(context, service)
             status = "در حال دریافت تصویر از صفحه…"
         } else {
@@ -270,7 +275,13 @@ private fun StudioScreen(onBack: () -> Unit) {
                         if (!path.isNullOrBlank()) processCapture(path)
                     }
                     ScreenCaptureService.ACTION_CAPTURE_FAILED -> {
-                        status = intent.getStringExtra("message") ?: "دریافت تصویر ناموفق بود."
+                        val message = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "دریافت تصویر ناموفق بود."
+                        status = message
+                        if (Settings.canDrawOverlays(context)) {
+                            val overlayError = Intent(context, AnswerOverlayService::class.java)
+                                .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
+                            ContextCompat.startForegroundService(context, overlayError)
+                        }
                     }
                 }
             }
@@ -394,7 +405,7 @@ private fun SettingsScreen() {
         OutlinedButton(
             onClick = {
                 val testIntent = Intent(context, AnswerOverlayService::class.java)
-                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "پنل شناور QuizAI فعال است.\\nاین پیام آزمایشی است؛ پس از تحلیل سؤال، پاسخ واقعی اینجا نمایش داده می‌شود.")
+                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "پنل شناور QuizAI فعال است.\nاین پیام آزمایشی است؛ پس از تحلیل سؤال، پاسخ واقعی اینجا نمایش داده می‌شود.")
                 ContextCompat.startForegroundService(context, testIntent)
             },
             enabled = Settings.canDrawOverlays(context),
