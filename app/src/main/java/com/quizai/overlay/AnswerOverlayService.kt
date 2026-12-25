@@ -57,8 +57,8 @@ class AnswerOverlayService : Service() {
         if (answerView == null) showOverlay(text) else animateAnswer(text)
         // Wait until the capture service has received the completion signal before accepting another tap.
         captureButton?.postDelayed({
-            isEnabled = true
-            text = "تشخیص و پاسخ"
+            captureButton?.isEnabled = true
+            captureButton?.text = "تشخیص و پاسخ"
         }, 250L)
         showAnswerHighlight(
             intent?.getIntExtra(EXTRA_BOUNDS_LEFT, -1) ?: -1,
