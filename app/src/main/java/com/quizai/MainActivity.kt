@@ -468,61 +468,6 @@ private fun StudioScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(21.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .06f))) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (monitoring) Lime else Violet))
-                    Spacer(Modifier.width(8.dp))
-                    Text("وضعیت سیستم", color = White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(if (monitoring) "READY" else "IDLE", color = if (monitoring) Lime else Muted, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(status, color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
-            }
-        }
-        recognized?.let { q ->
-            Spacer(Modifier.height(12.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(21.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("متن استخراج‌شده", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(q.rawText.ifBlank { "متنی پیدا نشد." }, color = White, fontSize = 12.sp, lineHeight = 19.sp)
-                }
-            }
-        }
-        answer?.let { a ->
-            Spacer(Modifier.height(12.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17271F)), shape = RoundedCornerShape(23.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Lime.copy(alpha = .24f))) {
-                Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("پاسخ تشخیص‌داده‌شده", color = Lime, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text("${(a.confidence * 100).toInt()}٪ اطمینان", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("گزینه ${a.optionLabel}", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Text(a.answerText, color = Color(0xFFDCE8E0), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    if (a.explanation.isNotBlank()) {
-                        Spacer(Modifier.height(7.dp))
-                        Text(a.explanation, color = Muted, fontSize = 11.sp, lineHeight = 18.sp)
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Divider(color = Color.White.copy(alpha = .10f))
-                    Spacer(Modifier.height(11.dp))
-                    Text("زمان‌بندی این درخواست", color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        TimingChip(Modifier.weight(1f), "OCR", ocrDurationMs)
-                        TimingChip(Modifier.weight(1f), "شبکه", a.requestDurationMs)
-                        TimingChip(Modifier.weight(1f), "AI", a.serverProcessingMs)
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    Text("کل زمان: ${"%.2f".format(java.util.Locale.US, totalDurationMs / 1000.0)} ثانیه", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
         Spacer(Modifier.height(20.dp))
     }
 }
