@@ -384,8 +384,24 @@ private fun SettingsScreen() {
         Button(onClick = {
             context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
         }, modifier = Modifier.fillMaxWidth()) { Text("مدیریت مجوز نمایش روی برنامه‌ها") }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (Settings.canDrawOverlays(context)) "مجوز پنل شناور فعال است." else "برای دیدن پاسخ روی بازی، ابتدا مجوز پنل شناور را فعال کن.",
+            color = if (Settings.canDrawOverlays(context)) Cyan else Muted,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = {
+                val testIntent = Intent(context, AnswerOverlayService::class.java)
+                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "پنل شناور QuizAI فعال است.\\nاین پیام آزمایشی است؛ پس از تحلیل سؤال، پاسخ واقعی اینجا نمایش داده می‌شود.")
+                ContextCompat.startForegroundService(context, testIntent)
+            },
+            enabled = Settings.canDrawOverlays(context),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("آزمایش پنل شناور") }
         Spacer(Modifier.height(12.dp))
-        Text("آدرس Backend از طریق تنظیم ساخت زمان Build تعیین می‌شود. کلید Gemini نباید داخل برنامه قرار بگیرد.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+        Text("آدرس Backend امن باید پس از انتشار سرویس تنظیم شود. کلید Gemini فقط در Cloudflare Secret می‌ماند و داخل APK قرار نمی‌گیرد.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
     }
 }
 
