@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import android.os.SystemClock
 
 /** Text-only request client. No screenshot or image bytes leave the device. */
 class QuizAnalysisClient(
@@ -39,6 +40,7 @@ class QuizAnalysisClient(
                 }
             })
         }
+        val requestStartedAt = SystemClock.elapsedRealtime()
         val connection = URL(endpoint).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -70,7 +72,9 @@ class QuizAnalysisClient(
                 answerText = json.optString("answerText"),
                 explanation = json.optString("explanation"),
                 confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0),
-                optionBounds = bounds
+                optionBounds = bounds,
+                requestDurationMs = SystemClock.elapsedRealtime() - requestStartedAt,
+                serverProcessingMs = json.optLong("serverProcessingMs", 0L).coerceAtLeast(0L)
             )
         } finally { connection.disconnect() }
     }
