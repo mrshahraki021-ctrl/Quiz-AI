@@ -653,6 +653,6 @@ private fun TimingChip(modifier: Modifier, label: String, milliseconds: Long) {
     Column(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF0E1B17)).padding(horizontal = 9.dp, vertical = 9.dp)) {
         Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(3.dp))
-        Text(if (milliseconds > 0) "${milliseconds}ms" else "—", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text("${milliseconds.coerceAtLeast(0L)}ms", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Black)
     }
 }
