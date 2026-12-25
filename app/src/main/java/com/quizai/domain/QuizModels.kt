@@ -1,6 +1,10 @@
 package com.quizai.domain
 
-data class QuizOption(val label: String, val text: String)
+data class QuizOption(
+    val label: String,
+    val text: String,
+    val bounds: QuizOptionBounds? = null
+)
 
 data class QuizQuestion(
     val question: String,
