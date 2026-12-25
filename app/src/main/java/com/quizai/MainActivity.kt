@@ -57,12 +57,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Ink = Color(0xFF090B18)
-private val Panel = Color(0xFF151A2D)
-private val Violet = Color(0xFF9274FF)
-private val Cyan = Color(0xFF66D9E8)
-private val Muted = Color(0xFF9AA3BD)
-private val White = Color(0xFFF7F7FF)
+private val Ink = Color(0xFF142A25)
+private val Panel = Color(0xFF203B32)
+private val Violet = Color(0xFFFFB27A)
+private val Cyan = Color(0xFFA8C39A)
+private val Muted = Color(0xFFB8C6B4)
+private val White = Color(0xFFFFF5E8)
+private val Melon = Color(0xFFF47F67)
+private val Leaf = Color(0xFF5F8B69)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +89,7 @@ private fun QuizAiApp() {
     Scaffold(
         containerColor = Ink,
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF101426)) {
+            NavigationBar(containerColor = Color(0xFF1A332B)) {
                 listOf(
                     Triple("خانه", Icons.Rounded.Home, 0),
                     Triple("تاریخچه", Icons.Rounded.History, 1),
@@ -135,30 +137,30 @@ private fun HomeScreen(onStart: () -> Unit) {
                 Text("QuizAI", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = White)
                 Text("دستیار هوشمند کوییز", fontSize = 12.sp, color = Muted)
             }
-            Text("نسخه آزمایشی", color = Cyan, fontSize = 10.sp,
+            Text("MAJOR EDITION", color = Cyan, fontSize = 10.sp,
                 modifier = Modifier.clip(CircleShape).background(Color(0xFF1C2440)).padding(10.dp))
         }
         Spacer(Modifier.height(28.dp))
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF33245F), Color(0xFF171E3A), Color(0xFF102B3A))))
+                .background(Brush.linearGradient(listOf(Color(0xFF355C48), Color(0xFF244638), Color(0xFF9A765A))))
                 .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(30.dp)).padding(22.dp)
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = Cyan, modifier = Modifier.scale(pulse).size(28.dp))
                     Spacer(Modifier.width(9.dp))
-                    Text("هوشمندتر بازی کن", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("همراه هوشمند بازی", color = Cyan, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(18.dp))
-                Text("هر سؤال، یک قدم\nبه پاسخ درست نزدیک‌تر", color = White, fontSize = 27.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
+                Text("سریع ببین.\nهوشمند پاسخ بگیر.", color = White, fontSize = 27.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(10.dp))
-                Text("تصویر سؤال را دریافت کن، متن را استخراج کن و پاسخ پیشنهادی را بررسی کن.", color = Color(0xFFD0D5E8), fontSize = 13.sp, lineHeight = 23.sp)
+                Text("QuizAI سؤال‌های Major را تشخیص می‌دهد و پاسخ را روی همان بازی، در پنل شناور نشان می‌دهد.", color = Color(0xFFD0D5E8), fontSize = 13.sp, lineHeight = 23.sp)
                 Spacer(Modifier.height(22.dp))
                 Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
                     Icon(Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("ورود به فضای تحلیل", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("شروع دستیار", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.Rounded.ChevronLeft, null)
                 }
@@ -167,13 +169,13 @@ private fun HomeScreen(onStart: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text("امکانات دستیار", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        FeatureCard(Icons.Rounded.CameraAlt, "دریافت تصویر صفحه", "ثبت یک فریم با اجازه مستقیم کاربر", Cyan)
+        FeatureCard(Icons.Rounded.CameraAlt, "تشخیص هوشمند سؤال", "بررسی تغییرات صفحه و استخراج متن روی گوشی", Cyan)
         Spacer(Modifier.height(10.dp))
-        FeatureCard(Icons.Rounded.AutoAwesome, "تشخیص و تحلیل", "استخراج متن و ارسال امن به سرویس تحلیل", Violet)
+        FeatureCard(Icons.Rounded.AutoAwesome, "تحلیل سریع", "پاسخ تکراری از حافظه محلی؛ سؤال جدید با تحلیل متنی", Violet)
         Spacer(Modifier.height(10.dp))
-        FeatureCard(Icons.Rounded.Bolt, "پاسخ سریع", "نمایش نتیجه در پنل شناور", Color(0xFFFFC56B))
+        FeatureCard(Icons.Rounded.Bolt, "پاسخ روی بازی", "فقط جواب لازم؛ بدون نیاز به خروج از بازی", Color(0xFFFFC56B))
         Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF12192B)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF294538)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Shield, null, tint = Cyan)
             Spacer(Modifier.width(10.dp))
             Column {
@@ -358,7 +360,7 @@ private fun StudioScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("یک بار شروع کن؛ QuizAI تا زمان توقف، تغییر سؤال‌ها را خودکار تشخیص می‌دهد.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF25204A), Color(0xFF17283A)))).padding(22.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF355C48), Color(0xFF244638), Color(0xFF9A765A)))).padding(22.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 BrandMark(Modifier.size(72.dp))
                 Spacer(Modifier.height(14.dp))
@@ -511,7 +513,7 @@ private fun SettingsScreen() {
 
 @Composable
 private fun BrandMark(modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Violet, Color(0xFF4D3D91), Color(0xFF176D83)))).border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Melon, Color(0xFFE98B66), Leaf))).border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.AutoAwesome, contentDescription = "QuizAI", tint = White, modifier = Modifier.size(29.dp))
         Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(Cyan))
     }
