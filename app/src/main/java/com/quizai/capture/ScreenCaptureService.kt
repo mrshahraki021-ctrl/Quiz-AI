@@ -158,10 +158,15 @@ class ScreenCaptureService : Service() {
         val result = ByteArray(SAMPLE_SIDE * SAMPLE_SIDE)
         val view = buffer.duplicate()
         var index = 0
+        // Focus on the quiz card and answer area. Ignore animated HUD counters and outer scenery.
+        val left = (width * 0.10f).toInt()
+        val right = (width * 0.90f).toInt()
+        val top = (height * 0.22f).toInt()
+        val bottom = (height * 0.94f).toInt()
         for (sy in 0 until SAMPLE_SIDE) {
-            val y = sy * (height - 1) / (SAMPLE_SIDE - 1)
+            val y = top + sy * (bottom - top - 1) / (SAMPLE_SIDE - 1)
             for (sx in 0 until SAMPLE_SIDE) {
-                val x = sx * (width - 1) / (SAMPLE_SIDE - 1)
+                val x = left + sx * (right - left - 1) / (SAMPLE_SIDE - 1)
                 val offset = y * rowStride + x * pixelStride
                 val r = view.get(offset).toInt() and 0xff
                 val g = view.get(offset + 1).toInt() and 0xff
@@ -222,9 +227,9 @@ class ScreenCaptureService : Service() {
         const val EXTRA_ERROR_MESSAGE = "message"
         private const val CHANNEL_ID = "quizai_capture"
         private const val NOTIFICATION_ID = 4102
-        private const val SAMPLE_SIDE = 36
-        private const val INSPECT_INTERVAL_MS = 300L
-        private const val EMIT_COOLDOWN_MS = 650L
+        private const val SAMPLE_SIDE = 40
+        private const val INSPECT_INTERVAL_MS = 220L
+        private const val EMIT_COOLDOWN_MS = 520L
         private const val CHANGE_THRESHOLD = 0.055f
         private const val PIXEL_DELTA = 24
     }
