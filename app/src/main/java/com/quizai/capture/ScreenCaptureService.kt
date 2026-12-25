@@ -129,10 +129,11 @@ class ScreenCaptureService : Service() {
         val plane = image.planes[0]
         val sample = sampleFrame(plane.buffer, plane.rowStride, plane.pixelStride, width, height)
         val previous = lastSample
-        lastSample = sample
+        // Compare with the last frame sent to OCR so small text changes accumulate.
         val changed = previous == null || differenceRatio(previous, sample) >= CHANGE_THRESHOLD
         if (!changed || now - lastEmitAt < EMIT_COOLDOWN_MS) return
 
+        lastSample = sample
         frameBusy = true
         lastEmitAt = now
         try {
@@ -229,8 +230,8 @@ class ScreenCaptureService : Service() {
         private const val NOTIFICATION_ID = 4102
         private const val SAMPLE_SIDE = 40
         private const val INSPECT_INTERVAL_MS = 220L
-        private const val EMIT_COOLDOWN_MS = 520L
-        private const val CHANGE_THRESHOLD = 0.055f
+        private const val EMIT_COOLDOWN_MS = 380L
+        private const val CHANGE_THRESHOLD = 0.018f
         private const val PIXEL_DELTA = 24
     }
 }
