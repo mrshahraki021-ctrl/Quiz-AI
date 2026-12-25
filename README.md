@@ -1,5 +1,9 @@
 # QuizAI
 
+<p align="center"><img src="docs/quizai-banner.svg" alt="QuizAI — an on-demand Android quiz assistant" width="100%"></p>
+
+**Download:** [Latest Android APK](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases/latest) · **Contribute:** [Good first issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Contributor guide](CONTRIBUTING.md)
+
 **A fast, on-demand Android assistant for Football Quiz – Major.** QuizAI reads the current quiz question when you tap its floating button, analyzes the choices, and displays a suggested answer in a compact overlay.
 
 [![Android CI](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions/workflows/android-ci.yml/badge.svg)](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions/workflows/android-ci.yml)
@@ -27,7 +31,7 @@
 
 ## Download
 
-Open the [Releases page](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases) and download the latest APK asset when a release is published.
+Download **[QuizAI v0.6.4 for Android](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases/download/v0.6.4/QuizAI-v0.6.4.apk)**, or browse the [Releases page](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases) for all versions.
 
 For development builds, open [GitHub Actions](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions), choose the latest successful **Android CI** run, and download its `QuizAI-debug-*` artifact. CI artifacts are temporary and expire; use Releases for stable downloads.
 
@@ -63,7 +67,7 @@ The backend is a Cloudflare Worker in `backend/cloudflare-worker`. Configure the
 
 ## Contributing
 
-Community improvements are welcome! Before opening a pull request:
+Community improvements are welcome! Start with the [contributor guide](CONTRIBUTING.md), browse [good first issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or open a [new issue](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues/new/choose). Before opening a pull request:
 
 1. Open an issue describing the bug or proposed improvement.
 2. Keep changes focused and explain how they were tested.
@@ -75,7 +79,7 @@ Useful contributions include OCR accuracy, latency and reliability improvements,
 
 ## Bug reports and ideas
 
-Use [GitHub Issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues) to report bugs or suggest features. Please include your Android version, quiz mode, reproduction steps, and relevant logs—never include API keys or personal screen content.
+Please read the [security policy](SECURITY.md) before reporting security-sensitive issues. Use [GitHub Issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues) to report bugs or suggest features. Please include your Android version, quiz mode, reproduction steps, and relevant logs—never include API keys or personal screen content.
 
 ## License
 
