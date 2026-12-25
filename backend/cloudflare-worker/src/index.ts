@@ -44,19 +44,16 @@ export default {
       })).filter((item) => item.label && item.text);
 
       const prompt = [
-        "You are a fast, accurate multiple-choice quiz solver. The quiz is usually in English.",
-        "The choices are independent screen cards and may have no letter or number printed on them.",
-        "Choose the best answer and return the exact ordinal label supplied with that choice, such as 1, 2, 3, or 4.",
-        "Solve using the recognized question text and answer choices. OCR may contain minor spacing or punctuation errors.",
-        "If the text is incomplete, ambiguous, or not a multiple-choice question, return optionLabel UNKNOWN and confidence below 0.35.",
-        "Do not invent missing choices. Return concise answerText and a one-sentence explanation.",
-        "Return only JSON with exactly these keys: optionLabel, answerText, explanation, confidence.",
-        "The confidence value must be numeric from 0 to 1. optionLabel must exactly match a supplied option label.",
+        "Solve this English multiple-choice football quiz accurately and concisely.",
+        "Choose one supplied option. Return its exact label. Never invent an option.",
+        "If the question or choices are incomplete or ambiguous, return UNKNOWN and confidence below 0.35.",
+        "Return JSON only: optionLabel, answerText, explanation, confidence.",
+        "Keep answerText short and explanation to one short sentence.",
         "QUESTION: " + (question || rawText),
-        "FULL OCR TEXT: " + rawText,
-        "OPTIONS IN SCREEN ORDER: " + JSON.stringify(safeOptions.map(({label, text}) => ({label, text})))
+        "OPTIONS: " + JSON.stringify(safeOptions.map(({label, text}) => ({label, text})))
       ].join("\n");
 
+      const aiStartedAt = Date.now();
       const primaryModel = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
       const modelsToTry = [primaryModel];
       if (primaryModel !== "gemini-3.8-flash") modelsToTry.push("gemini-3.8-flash");
@@ -72,7 +69,7 @@ export default {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 256 }
+              generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 128 }
             })
           }
         );
@@ -105,7 +102,8 @@ export default {
         answerText: String(answer.answerText || "").slice(0, 500),
         explanation: String(answer.explanation || "").slice(0, 700),
         confidence: finalLabel === "UNKNOWN" ? Math.min(0.34, Math.max(0, confidence)) : Math.max(0, Math.min(1, confidence)),
-        optionBounds: finalLabel === "UNKNOWN" ? null : selectedOption?.bounds || null
+        optionBounds: finalLabel === "UNKNOWN" ? null : selectedOption?.bounds || null,
+        serverProcessingMs: Date.now() - aiStartedAt
       }, { headers: corsHeaders });
     } catch {
       return Response.json({ error: "Invalid request or response" }, { status: 400, headers: corsHeaders });
