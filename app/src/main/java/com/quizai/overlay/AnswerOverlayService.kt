@@ -65,9 +65,9 @@ class AnswerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             setPadding(18, 14, 18, 16)
             background = GradientDrawable().apply {
-                setColor(Color.rgb(20, 27, 48))
+                setColor(Color.rgb(31, 59, 49))
                 cornerRadius = 28f
-                setStroke(2, Color.rgb(102, 217, 232))
+                setStroke(2, Color.rgb(255, 178, 122))
             }
         }
 
@@ -76,7 +76,7 @@ class AnswerOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(this).apply {
-            this.text = "✦  QuizAI  •  پاسخ هوشمند"
+            this.text = "●  QuizAI  •  پاسخ"
             setTextColor(Color.rgb(102, 217, 232))
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
@@ -95,9 +95,9 @@ class AnswerOverlayService : Service() {
         answerView = TextView(this).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(4, 12, 4, 4)
+            setPadding(4, 16, 4, 8)
             maxWidth = 900
         }
         root.addView(answerView)
