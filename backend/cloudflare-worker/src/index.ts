@@ -45,9 +45,9 @@ export default {
       const parts = [{ text: instructions }];
       if (image) parts.push({ inlineData: { mimeType, data: image } });
 
-      const primaryModel = env.GEMINI_MODEL || "gemini-3.8-flash";
+      const primaryModel = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
       const modelsToTry = [primaryModel];
-      if (primaryModel !== "gemini-3.5-flash-lite") modelsToTry.push("gemini-3.5-flash-lite");
+      if (primaryModel !== "gemini-3.8-flash") modelsToTry.push("gemini-3.8-flash");
 
       let upstream;
       let data;
@@ -67,7 +67,7 @@ export default {
         );
         data = await upstream.json().catch(() => ({}));
         if (upstream.ok) break;
-        // A 503 is usually temporary model capacity pressure. Fall back to Flash-Lite.
+        // A 503 is usually temporary model capacity pressure. Fall back to the full Flash model.
         if (![429, 500, 502, 503, 504].includes(upstream.status) || model === modelsToTry[modelsToTry.length - 1]) {
           return Response.json({ error: "AI provider request failed", providerStatus: upstream.status, model }, { status: 502, headers: corsHeaders });
         }
