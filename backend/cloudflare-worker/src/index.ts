@@ -47,7 +47,8 @@ export default {
         "Identify the complete question and all visible answer choices from the image. Use the supplied OCR text only as a hint; the screenshot is the primary source.",
         "Choose only among the visible answer choices. Return optionLabel exactly as printed (for example الف, ب, پ, ت or A, B, C, D or 1, 2, 3, 4).",
         "If the image is not a multiple-choice question, is unreadable, or evidence is insufficient, set optionLabel to UNKNOWN and confidence below 0.35. Never invent an option.",
-        "Return only JSON with keys optionLabel, answerText, explanation, confidence. confidence must be a number from 0 to 1.",
+        "Return only JSON with keys optionLabel, answerText, explanation, confidence, optionBounds. confidence must be a number from 0 to 1.",
+        "optionBounds must be the bounding rectangle around the selected answer choice in screenshot coordinates normalized to 0..1000: {left, top, right, bottom}. Estimate tightly around the full answer row/card. If no reliable choice is selected, return optionBounds as null.",
         "OCR text hint: " + (rawText || question || "No local OCR text available."),
         "Parsed options hint: " + JSON.stringify(body.options || [])
       ].join("\n");
@@ -87,7 +88,10 @@ export default {
         optionLabel,
         answerText: String(answer.answerText || ""),
         explanation: String(answer.explanation || ""),
-        confidence: Math.max(0, Math.min(1, confidence))
+        confidence: Math.max(0, Math.min(1, confidence)),
+        optionBounds: answer.optionBounds && [answer.optionBounds.left, answer.optionBounds.top, answer.optionBounds.right, answer.optionBounds.bottom].every((v: unknown) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 1000)
+          ? answer.optionBounds
+          : null
       }, { headers: corsHeaders });
     } catch {
       return Response.json({ error: "Invalid request or response" }, { status: 400, headers: corsHeaders });
