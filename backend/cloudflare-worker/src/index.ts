@@ -32,19 +32,29 @@ export default {
       }
       const safeOptions = options.map((item) => ({
         label: String(item?.label || "").slice(0, 12),
-        text: String(item?.text || "").slice(0, 1000)
+        text: String(item?.text || "").slice(0, 1000),
+        bounds: item?.bounds && ["left", "top", "right", "bottom"].every((key) => Number.isInteger(item.bounds[key]))
+          ? {
+              left: item.bounds.left,
+              top: item.bounds.top,
+              right: item.bounds.right,
+              bottom: item.bounds.bottom
+            }
+          : null
       })).filter((item) => item.label && item.text);
 
       const prompt = [
         "You are a fast, accurate multiple-choice quiz solver. The quiz is usually in English.",
+        "The choices are independent screen cards and may have no letter or number printed on them.",
+        "Choose the best answer and return the exact ordinal label supplied with that choice, such as 1, 2, 3, or 4.",
         "Solve using the recognized question text and answer choices. OCR may contain minor spacing or punctuation errors.",
-        "Select only an answer supported by the question. If the text is incomplete, ambiguous, or not a multiple-choice question, return optionLabel UNKNOWN and confidence below 0.35.",
+        "If the text is incomplete, ambiguous, or not a multiple-choice question, return optionLabel UNKNOWN and confidence below 0.35.",
         "Do not invent missing choices. Return concise answerText and a one-sentence explanation.",
         "Return only JSON with exactly these keys: optionLabel, answerText, explanation, confidence.",
         "The confidence value must be numeric from 0 to 1. optionLabel must exactly match a supplied option label.",
         "QUESTION: " + (question || rawText),
         "FULL OCR TEXT: " + rawText,
-        "OPTIONS: " + JSON.stringify(safeOptions)
+        "OPTIONS IN SCREEN ORDER: " + JSON.stringify(safeOptions.map(({label, text}) => ({label, text})))
       ].join("\n");
 
       const primaryModel = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -89,11 +99,13 @@ export default {
       const normalizedLabel = optionLabel.toUpperCase();
       const finalLabel = normalizedLabel === "UNKNOWN" || validLabels.size === 0 || validLabels.has(normalizedLabel)
         ? optionLabel : "UNKNOWN";
+      const selectedOption = safeOptions.find((option) => option.label.toUpperCase() === finalLabel.toUpperCase());
       return Response.json({
         optionLabel: finalLabel,
         answerText: String(answer.answerText || "").slice(0, 500),
         explanation: String(answer.explanation || "").slice(0, 700),
-        confidence: finalLabel === "UNKNOWN" ? Math.min(0.34, Math.max(0, confidence)) : Math.max(0, Math.min(1, confidence))
+        confidence: finalLabel === "UNKNOWN" ? Math.min(0.34, Math.max(0, confidence)) : Math.max(0, Math.min(1, confidence)),
+        optionBounds: finalLabel === "UNKNOWN" ? null : selectedOption?.bounds || null
       }, { headers: corsHeaders });
     } catch {
       return Response.json({ error: "Invalid request or response" }, { status: 400, headers: corsHeaders });
