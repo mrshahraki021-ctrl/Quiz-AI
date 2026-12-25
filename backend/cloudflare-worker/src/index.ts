@@ -45,22 +45,36 @@ export default {
       const parts = [{ text: instructions }];
       if (image) parts.push({ inlineData: { mimeType, data: image } });
 
-      const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-      const upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-          })
-        }
-      );
+      const primaryModel = env.GEMINI_MODEL || "gemini-3.8-flash";
+      const modelsToTry = [primaryModel];
+      if (primaryModel !== "gemini-3.5-flash-lite") modelsToTry.push("gemini-3.5-flash-lite");
 
-      const data = await upstream.json();
-      if (!upstream.ok) {
-        return Response.json({ error: "AI provider request failed", providerStatus: upstream.status }, { status: 502, headers: corsHeaders });
+      let upstream;
+      let data;
+      let usedModel = primaryModel;
+      for (const model of modelsToTry) {
+        usedModel = model;
+        upstream = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+            })
+          }
+        );
+        data = await upstream.json().catch(() => ({}));
+        if (upstream.ok) break;
+        // A 503 is usually temporary model capacity pressure. Fall back to Flash-Lite.
+        if (![429, 500, 502, 503, 504].includes(upstream.status) || model === modelsToTry[modelsToTry.length - 1]) {
+          return Response.json({ error: "AI provider request failed", providerStatus: upstream.status, model }, { status: 502, headers: corsHeaders });
+        }
+      }
+
+      if (!upstream?.ok) {
+        return Response.json({ error: "AI provider is temporarily unavailable", providerStatus: upstream?.status || 503, model: usedModel }, { status: 502, headers: corsHeaders });
       }
       const raw = data?.candidates?.[0]?.content?.parts?.find((part) => typeof part.text === "string")?.text;
       if (typeof raw !== "string") {
