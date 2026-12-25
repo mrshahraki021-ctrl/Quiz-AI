@@ -29,3 +29,9 @@ Screen capture must be visibly user-initiated and stoppable. Captured frames sho
 ## Development workflow
 
 Work on a feature branch, build and test on a real device, then merge into `main` only after successful verification.
+
+## Continuous integration
+
+GitHub Actions runs a debug APK build on pushes to `main` and `feature/**`, on pull requests targeting `main`, and on manual workflow dispatch. The generated APK is uploaded as a workflow artifact for 14 days.
+
+Open the repository's **Actions** tab, select **Android CI**, and download the `QuizAI-debug` artifact after a successful run.
