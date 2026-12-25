@@ -127,12 +127,11 @@ class ScreenCaptureService : Service() {
                             .setPackage(packageName)
                             .putExtra(EXTRA_FILE_PATH, file.absolutePath)
                     )
-                    finishCapture()
                 } catch (error: Exception) {
                     sendFailure(error.message ?: "ذخیره تصویر صفحه ناموفق بود.")
-                    finishCapture()
                 } finally {
                     image.close()
+                    finishCapture()
                 }
             }, handler)
 
