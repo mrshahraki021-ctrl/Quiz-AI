@@ -7,6 +7,9 @@ const corsHeaders = {
 
 export default {
   async fetch(request, env) {
+    if (request.method === "GET" && new URL(request.url).pathname === "/health") {
+      return Response.json({ service: "QuizAI", status: "online", configured: Boolean(env.GEMINI_API_KEY) }, { headers: corsHeaders });
+    }
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
     if (request.method !== "POST") {
       return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
