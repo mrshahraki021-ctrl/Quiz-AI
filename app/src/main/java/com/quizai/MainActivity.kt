@@ -210,7 +210,7 @@ private fun HomeScreen(onStart: () -> Unit) {
                     Icon(Icons.Rounded.History, null, tint = Lime, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("آخرین پاسخ", color = White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    Text(if (latest.optBoolean("fromCache")) "حافظه محلی" else "AI", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(when { latest.optBoolean("fromCache") -> "حافظه گوشی"; latest.optBoolean("fromEdgeCache") -> "حافظه سرور"; else -> "AI" }, color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
