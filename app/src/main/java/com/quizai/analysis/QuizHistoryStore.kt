@@ -39,6 +39,7 @@ class QuizHistoryStore(context: Context) {
             put("serverMs", answer.serverProcessingMs.coerceAtLeast(0L))
             put("totalMs", totalDurationMs.coerceAtLeast(0L))
             put("fromCache", answer.fromCache)
+            put("fromEdgeCache", answer.fromEdgeCache)
             put("createdAt", System.currentTimeMillis())
         })
         while (history.length() > 100) history.remove(0)
