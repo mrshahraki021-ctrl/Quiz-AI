@@ -193,7 +193,7 @@ private fun StudioScreen(onBack: () -> Unit) {
     var monitoring by remember { mutableStateOf(false) }
     var pendingCapturePath by remember { mutableStateOf<String?>(null) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
-    var answer by remember { mutableStateOf<QuizAnswer?>(null) }
+    var answer by remember { mutableStateOf<QuizAnswer?>(null) }\n    var lastSubmittedText by remember { mutableStateOf("") }
     val recognizer = remember { QuestionTextRecognizer() }
     val history = remember { QuizHistoryStore(context) }
 
