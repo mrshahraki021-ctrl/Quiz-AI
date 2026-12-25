@@ -31,5 +31,7 @@ data class QuizAnswer(
     val answerText: String,
     val explanation: String,
     val confidence: Double,
-    val optionBounds: QuizOptionBounds? = null
+    val optionBounds: QuizOptionBounds? = null,
+    val requestDurationMs: Long = 0L,
+    val serverProcessingMs: Long = 0L
 )
