@@ -107,7 +107,7 @@ class AnswerOverlayService : Service() {
         root.addView(answerView)
 
         captureButton = Button(this).apply {
-            text = "تشخیص و پاسخ"
+            this.text = "تشخیص و پاسخ"
             textSize = 15f
             setTextColor(Color.rgb(20, 42, 37))
             typeface = Typeface.DEFAULT_BOLD
@@ -117,14 +117,14 @@ class AnswerOverlayService : Service() {
             }
             setOnClickListener {
                 isEnabled = false
-                text = "در حال دریافت سؤال…"
+                this.text = "در حال دریافت سؤال…"
                 answerView?.text = "در حال گرفتن تصویر و تشخیص متن سؤال…"
                 try {
                     startService(Intent(this@AnswerOverlayService, ScreenCaptureService::class.java)
                         .setAction(ScreenCaptureService.ACTION_CAPTURE_NOW))
                 } catch (error: Exception) {
                     isEnabled = true
-                    text = "تلاش دوباره"
+                    this.text = "تلاش دوباره"
                     answerView?.text = error.message ?: "شروع دریافت تصویر ناموفق بود."
                 }
             }
