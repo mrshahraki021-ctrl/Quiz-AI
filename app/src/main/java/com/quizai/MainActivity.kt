@@ -360,7 +360,6 @@ private fun StudioScreen(onBack: () -> Unit) {
                     } else {
                         status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
                     }
-                }
             } catch (error: Exception) {
                 totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
                 val message = error.message ?: "در پردازش تصویر خطایی رخ داد."
