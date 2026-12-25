@@ -1,6 +1,7 @@
 package com.quizai.data
 
 import com.quizai.domain.QuizAnswer
+import com.quizai.domain.QuizOptionBounds
 import com.quizai.domain.QuizQuestion
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,11 +18,25 @@ class QuizAnalysisClient(
         require(endpoint.startsWith("https://")) { "آدرس امن سرویس تحلیل تنظیم نشده است." }
         val rawText = question.rawText.trim()
         require(rawText.isNotBlank()) { "متن سؤال از تصویر تشخیص داده نشد." }
+        require(question.options.size >= 2) { "حداقل دو گزینه مستقل از تصویر تشخیص داده نشد." }
         val payload = JSONObject().apply {
             put("question", question.question)
             put("rawText", rawText)
             put("options", JSONArray().apply {
-                question.options.forEach { put(JSONObject().put("label", it.label).put("text", it.text)) }
+                question.options.forEach { option ->
+                    put(JSONObject().apply {
+                        put("label", option.label)
+                        put("text", option.text)
+                        option.bounds?.let { bounds ->
+                            put("bounds", JSONObject().apply {
+                                put("left", bounds.left)
+                                put("top", bounds.top)
+                                put("right", bounds.right)
+                                put("bottom", bounds.bottom)
+                            })
+                        }
+                    })
+                }
             })
         }
         val connection = URL(endpoint).openConnection() as HttpURLConnection
@@ -41,12 +56,21 @@ class QuizAnalysisClient(
             val json = JSONObject(body)
             val label = json.optString("optionLabel").trim()
             check(label.isNotBlank()) { "هوش مصنوعی گزینه مشخصی برنگرداند." }
+            val boundsJson = json.optJSONObject("optionBounds")
+            val bounds = boundsJson?.let {
+                QuizOptionBounds(
+                    left = it.optInt("left", -1),
+                    top = it.optInt("top", -1),
+                    right = it.optInt("right", -1),
+                    bottom = it.optInt("bottom", -1)
+                ).takeIf { value -> value.isValid() }
+            }
             QuizAnswer(
                 optionLabel = label,
                 answerText = json.optString("answerText"),
                 explanation = json.optString("explanation"),
                 confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0),
-                optionBounds = null
+                optionBounds = bounds
             )
         } finally { connection.disconnect() }
     }
