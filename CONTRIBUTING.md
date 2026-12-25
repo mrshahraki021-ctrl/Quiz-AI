@@ -23,7 +23,7 @@ Clone the repository, open it in Android Studio, sync Gradle, then build:
 On Windows:
 
 ```powershell
-.gradlew.bat :app:assembleDebug
+gradlew.bat :app:assembleDebug
 ```
 
 The Cloudflare Worker backend is in `backend/cloudflare-worker`. Configure provider credentials as server-side secrets. Never commit API keys, signing keys, tokens, or private user data.
