@@ -55,7 +55,11 @@ class AnswerOverlayService : Service() {
 
         val text = intent?.getStringExtra(EXTRA_ANSWER) ?: "QuizAI آماده تحلیل است"
         if (answerView == null) showOverlay(text) else animateAnswer(text)
-        captureButton?.apply { isEnabled = true; this.text = "تشخیص و پاسخ" }
+        // Wait until the capture service has received the completion signal before accepting another tap.
+        captureButton?.postDelayed({
+            isEnabled = true
+            text = "تشخیص و پاسخ"
+        }, 250L)
         showAnswerHighlight(
             intent?.getIntExtra(EXTRA_BOUNDS_LEFT, -1) ?: -1,
             intent?.getIntExtra(EXTRA_BOUNDS_TOP, -1) ?: -1,
