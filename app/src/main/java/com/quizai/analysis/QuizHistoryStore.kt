@@ -2,7 +2,6 @@ package com.quizai.analysis
 
 import android.content.Context
 import com.quizai.domain.QuizAnswer
-import com.quizai.domain.QuizOptionBounds
 import com.quizai.domain.QuizQuestion
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +24,7 @@ class QuizHistoryStore(context: Context) {
             put("question", question.rawText)
             put("structuredQuestion", question.question)
             put("cacheKey", cacheKey(question))
-            put("answer", answer.answerText)
+            put("answer", answer.answerText.ifBlank { answer.optionLabel })
             put("option", answer.optionLabel)
             put("explanation", answer.explanation)
             put("confidence", answer.confidence)
