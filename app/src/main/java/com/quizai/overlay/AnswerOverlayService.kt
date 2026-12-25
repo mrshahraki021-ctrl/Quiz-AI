@@ -12,6 +12,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -125,8 +127,10 @@ class AnswerOverlayService : Service() {
                 cornerRadius = 22f
             }
             setOnClickListener {
+                if (!isEnabled) return@setOnClickListener
                 isEnabled = false
-                this.text = "در حال دریافت سؤال…"
+                this.text = "در حال بررسی سؤال…"
+                removeHighlight()
                 answerView?.text = "در حال گرفتن تصویر و تشخیص متن سؤال…"
                 try {
                     startService(Intent(this@AnswerOverlayService, ScreenCaptureService::class.java)
@@ -242,6 +246,10 @@ class AnswerOverlayService : Service() {
         runCatching {
             windowManager?.addView(outline, params)
             highlightView = outline
+            // Briefly confirm the selected option, then leave only the answer panel visible.
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (highlightView === outline) removeHighlight()
+            }, 1200L)
         }
     }
 
