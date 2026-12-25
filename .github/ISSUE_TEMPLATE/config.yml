@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the contributor guide
+    url: https://github.com/mrshahraki021-ctrl/Quiz-AI/blob/main/CONTRIBUTING.md
+    about: Learn how to build, test, and submit a contribution.
