@@ -1,37 +1,89 @@
 # QuizAI
 
-An Android-native Kotlin assistant that helps interpret quiz screens and presents an answer suggestion in an in-app floating panel or an on-screen highlight.
+**A fast, on-demand Android assistant for Football Quiz – Major.** QuizAI reads the current quiz question when you tap its floating button, analyzes the choices, and displays a suggested answer in a compact overlay.
 
-## Current status
+[![Android CI](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions/workflows/android-ci.yml/badge.svg)](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions/workflows/android-ci.yml)
 
-**Milestone 0 — project scaffold.** This repository currently contains the Android application skeleton and a minimal Compose home screen. Screen capture, OCR, Gemini integration, and overlay positioning are not implemented yet.
+## Highlights
 
-## Planned architecture
+- **Tap-to-scan workflow:** no continuous screen monitoring or automatic question submission.
+- **On-device text recognition:** uses Google ML Kit OCR to read the question and answer choices.
+- **Floating answer panel:** keeps the suggested answer visible while you use the quiz app.
+- **Answer highlighting:** briefly marks the selected option, then leaves the answer in the floating panel.
+- **Request protection:** ignores repeated taps while a request is processing to prevent overlapping requests.
+- **Transient error retry:** retries selected temporary network/gateway failures once.
+- **Answer cache:** local/edge caching can return previously verified answers faster.
+- **Timing details:** shows OCR, network, server, and total processing timings.
 
-- **Capture:** Android MediaProjection, started only after explicit user consent.
-- **Recognition:** on-device OCR (ML Kit) with image/context analysis where useful.
-- **AI:** Gemini API through a secure backend. Do not embed a production API key in the APK or commit secrets.
-- **Presentation:** an in-app answer panel and, when the user grants Android's special overlay permission, a separate floating overlay.
-- **Validation:** show confidence/uncertainty and avoid marking an answer when the question or options cannot be read reliably.
+## Current release
 
-## Requirements
+- Version: **0.6.4**
+- Android package: `com.quizai`
+- Minimum Android version: **Android 8.0 (API 26)**
+- Target SDK: **36**
+- Status: tested by the project maintainer on a physical Android device.
 
-- Android Studio with a compatible Android SDK
+> QuizAI is currently focused on **Football Quiz – Major (offline text quiz mode)**. Other quiz formats and image-based/online modes are not claimed to be supported.
+
+## Download
+
+Open the [Releases page](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases) and download the latest APK asset when a release is published.
+
+For development builds, open [GitHub Actions](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions), choose the latest successful **Android CI** run, and download its `QuizAI-debug-*` artifact. CI artifacts are temporary and expire; use Releases for stable downloads.
+
+## How it works
+
+1. Open Football Quiz – Major and navigate to a question.
+2. Start QuizAI and grant Android's screen-capture and overlay permissions when prompted.
+3. Tap **Detect & Answer** in the floating panel.
+4. QuizAI captures the current screen only after that tap, extracts the question and choices, and sends the structured text to its configured backend.
+5. The suggested answer appears in the floating panel. The option highlight fades automatically.
+
+The app does not intentionally run continuous OCR or queue repeated capture requests while an answer is being processed.
+
+## Build from source
+
+Requirements:
+
+- Android Studio with Android SDK 36
 - JDK 17
-- Android device or emulator (Android 8.0 / API 26 or newer)
+- Gradle 8.13
 
-Open this repository in Android Studio and allow Gradle sync. The first scaffold commit intentionally does not include a Gradle wrapper; Android Studio can import the Gradle project and generate/configure the wrapper.
+Open the project in Android Studio and run the `:app:assembleDebug` Gradle task.
 
-## Security and privacy
+The backend is a Cloudflare Worker in `backend/cloudflare-worker`. Configure the Gemini API key as a Cloudflare secret; **never commit API keys, signing keys, or credentials**. The app's backend URL can be overridden with the Gradle property `QUIZAI_API_URL`.
 
-Screen capture must be visibly user-initiated and stoppable. Captured frames should be processed only for the quiz-assistance feature, transmitted only after clear user action/consent, and not retained longer than necessary. Never commit API keys, signing keys, or personal data.
+## Privacy and security
 
-## Development workflow
+- Screen capture is user-initiated through Android's MediaProjection permission flow.
+- Recognized question text and choices are sent to the configured QuizAI backend for answer analysis.
+- Do not use the app with private messages, personal information, or other sensitive on-screen content.
+- The backend uses a server-side Gemini API key; no production AI key should be embedded in the APK or source repository.
+- Review the backend configuration and provider terms before deploying your own instance.
 
-Work on a feature branch, build and test on a real device, then merge into `main` only after successful verification.
+## Contributing
 
-## Continuous integration
+Community improvements are welcome! Before opening a pull request:
 
-GitHub Actions runs a debug APK build on pushes to `main` and `feature/**`, on pull requests targeting `main`, and on manual workflow dispatch. The generated APK is uploaded as a workflow artifact for 14 days.
+1. Open an issue describing the bug or proposed improvement.
+2. Keep changes focused and explain how they were tested.
+3. Build the debug APK with `:app:assembleDebug`.
+4. For Android behavior changes, test on a real device when possible.
+5. Open a pull request against `main` with a clear summary and test results.
 
-Open the repository's **Actions** tab, select **Android CI**, and download the `QuizAI-debug` artifact after a successful run.
+Useful contributions include OCR accuracy, latency and reliability improvements, accessibility, localization, UI polish, automated tests, and documentation.
+
+## Bug reports and ideas
+
+Use [GitHub Issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues) to report bugs or suggest features. Please include your Android version, quiz mode, reproduction steps, and relevant logs—never include API keys or personal screen content.
+
+## Project
+
+- Source code: https://github.com/mrshahraki021-ctrl/Quiz-AI
+- Issues: https://github.com/mrshahraki021-ctrl/Quiz-AI/issues
+- Pull requests: https://github.com/mrshahraki021-ctrl/Quiz-AI/pulls
+- Releases: https://github.com/mrshahraki021-ctrl/Quiz-AI/releases
+
+---
+
+Built with Kotlin, Jetpack Compose, Google ML Kit, and Cloudflare Workers.
