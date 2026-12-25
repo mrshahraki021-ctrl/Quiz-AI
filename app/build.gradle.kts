@@ -12,8 +12,8 @@ android {
         applicationId = "com.quizai"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.6.1"
+        versionCode = 8
+        versionName = "0.6.2"
         buildConfigField("String", "QUIZAI_API_URL", "\"${providers.gradleProperty("QUIZAI_API_URL").orNull ?: "https://quizai-analysis.mrshahraki021.workers.dev"}\"")
     }
 
