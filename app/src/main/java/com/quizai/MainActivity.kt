@@ -291,7 +291,6 @@ private fun StudioScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("برای دریافت یک تصویر از صفحه، دکمه زیر را بزن.") }
     var busy by remember { mutableStateOf(false) }
     var monitoring by remember { mutableStateOf(false) }
-    var pendingCapturePath by remember { mutableStateOf<String?>(null) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
     var answer by remember { mutableStateOf<QuizAnswer?>(null) }
     var ocrDurationMs by remember { mutableLongStateOf(0L) }
@@ -301,8 +300,7 @@ private fun StudioScreen(onBack: () -> Unit) {
 
     fun processCapture(path: String) {
         if (busy) {
-            pendingCapturePath?.let { runCatching { java.io.File(it).delete() } }
-            pendingCapturePath = path
+            runCatching { java.io.File(path).delete() }
             return
         }
         busy = true
@@ -373,9 +371,12 @@ private fun StudioScreen(onBack: () -> Unit) {
                 bitmap?.recycle()
                 runCatching { java.io.File(path).delete() }
                 busy = false
-                val nextPath = pendingCapturePath
-                pendingCapturePath = null
-                if (nextPath != null && monitoring) processCapture(nextPath)
+                runCatching {
+                    context.startService(
+                        Intent(context, ScreenCaptureService::class.java)
+                            .setAction(ScreenCaptureService.ACTION_CAPTURE_COMPLETE)
+                    )
+                }
             }
         }
     }
