@@ -210,7 +210,13 @@ private fun StudioScreen(onBack: () -> Unit) {
                 recognized = question
 
                 if (BuildConfig.QUIZAI_API_URL.isBlank()) {
-                    status = "تصویر با موفقیت دریافت شد؛ اما سرویس هوش مصنوعی هنوز به برنامه متصل نشده است. ابتدا Backend امن باید منتشر و نشانی آن تنظیم شود."
+                    val message = "تصویر دریافت شد، اما نشانی سرویس هوش مصنوعی تنظیم نشده است."
+                    status = message
+                    if (Settings.canDrawOverlays(context)) {
+                        val overlayMessage = Intent(context, AnswerOverlayService::class.java)
+                            .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
+                        ContextCompat.startForegroundService(context, overlayMessage)
+                    }
                 } else {
                     status = "در حال ارسال امن تصویر برای خواندن سؤال فارسی و گزینه‌ها…"
                     val result = withContext(Dispatchers.IO) {
@@ -244,7 +250,13 @@ private fun StudioScreen(onBack: () -> Unit) {
                     }
                 }
             } catch (error: Exception) {
-                status = error.message ?: "در پردازش تصویر خطایی رخ داد."
+                val message = error.message ?: "در پردازش تصویر خطایی رخ داد."
+                status = message
+                if (Settings.canDrawOverlays(context)) {
+                    val overlayError = Intent(context, AnswerOverlayService::class.java)
+                        .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
+                    runCatching { ContextCompat.startForegroundService(context, overlayError) }
+                }
             } finally {
                 bitmap?.recycle()
                 runCatching { java.io.File(path).delete() }
@@ -266,6 +278,7 @@ private fun StudioScreen(onBack: () -> Unit) {
             ContextCompat.startForegroundService(context, service)
             status = "در حال دریافت تصویر از صفحه…"
         } else {
+            busy = false
             status = "مجوز ضبط صفحه داده نشد."
         }
     }
@@ -281,6 +294,7 @@ private fun StudioScreen(onBack: () -> Unit) {
                     ScreenCaptureService.ACTION_CAPTURE_FAILED -> {
                         val message = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "دریافت تصویر ناموفق بود."
                         status = message
+                        busy = false
                         if (Settings.canDrawOverlays(context)) {
                             val overlayError = Intent(context, AnswerOverlayService::class.java)
                                 .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
@@ -320,6 +334,8 @@ private fun StudioScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = {
+                        busy = true
+                        status = "در انتظار تأیید مجوز اشتراک‌گذاری صفحه…"
                         val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                         captureLauncher.launch(manager.createScreenCaptureIntent())
                     },
