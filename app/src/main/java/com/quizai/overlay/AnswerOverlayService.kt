@@ -69,9 +69,10 @@ class AnswerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             setPadding(18, 14, 18, 16)
             background = GradientDrawable().apply {
-                setColor(Color.rgb(31, 59, 49))
-                cornerRadius = 28f
-                setStroke(2, Color.rgb(255, 178, 122))
+                colors = intArrayOf(Color.rgb(24, 36, 51), Color.rgb(13, 22, 32))
+                orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                cornerRadius = 34f
+                setStroke(2, Color.rgb(199, 243, 107))
             }
         }
 
@@ -81,8 +82,8 @@ class AnswerOverlayService : Service() {
         }
         val title = TextView(this).apply {
             this.text = "●  QuizAI  •  پاسخ"
-            setTextColor(Color.rgb(102, 217, 232))
-            textSize = 13f
+            setTextColor(Color.rgb(199, 243, 107))
+            textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
@@ -98,8 +99,8 @@ class AnswerOverlayService : Service() {
 
         answerView = TextView(this).apply {
             this.text = text
-            setTextColor(Color.WHITE)
-            textSize = 21f
+            setTextColor(Color.rgb(244, 247, 250))
+            textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(4, 16, 4, 8)
             maxWidth = 900
@@ -109,11 +110,12 @@ class AnswerOverlayService : Service() {
         captureButton = Button(this).apply {
             this.text = "تشخیص و پاسخ"
             textSize = 15f
-            setTextColor(Color.rgb(20, 42, 37))
+            setTextColor(Color.rgb(8, 13, 20))
             typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
-                setColor(Color.rgb(244, 127, 103))
-                cornerRadius = 20f
+                colors = intArrayOf(Color.rgb(199, 243, 107), Color.rgb(130, 205, 126))
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+                cornerRadius = 22f
             }
             setOnClickListener {
                 isEnabled = false
@@ -139,8 +141,8 @@ class AnswerOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = 110
-            width = (resources.displayMetrics.widthPixels * 0.88f).toInt()
+            y = 96
+            width = (resources.displayMetrics.widthPixels * 0.90f).toInt()
         }
 
         header.setOnTouchListener(object : View.OnTouchListener {
