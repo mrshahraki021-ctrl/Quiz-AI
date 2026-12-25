@@ -52,7 +52,7 @@ class AnswerOverlayService : Service() {
         }
 
         val text = intent?.getStringExtra(EXTRA_ANSWER) ?: "QuizAI آماده تحلیل است"
-        if (answerView == null) showOverlay(text) else answerView?.text = text
+        if (answerView == null) showOverlay(text) else animateAnswer(text)
         captureButton?.apply { isEnabled = true; this.text = "تشخیص و پاسخ" }
         showAnswerHighlight(
             intent?.getIntExtra(EXTRA_BOUNDS_LEFT, -1) ?: -1,
@@ -69,10 +69,10 @@ class AnswerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             setPadding(18, 14, 18, 16)
             background = GradientDrawable().apply {
-                colors = intArrayOf(Color.rgb(24, 36, 51), Color.rgb(13, 22, 32))
+                colors = intArrayOf(Color.argb(222, 28, 43, 58), Color.argb(232, 10, 18, 28))
                 orientation = GradientDrawable.Orientation.TOP_BOTTOM
-                cornerRadius = 34f
-                setStroke(2, Color.rgb(199, 243, 107))
+                cornerRadius = 42f
+                setStroke(2, Color.argb(150, 199, 243, 107))
             }
         }
 
@@ -101,12 +101,18 @@ class AnswerOverlayService : Service() {
         answerView = TextView(this).apply {
             this.text = text
             setTextColor(Color.rgb(244, 247, 250))
-            textSize = 22f
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            textSize = 24f
+            minHeight = 62
             typeface = Typeface.DEFAULT_BOLD
             setPadding(4, 16, 4, 8)
             maxWidth = 900
         }
         root.addView(answerView)
+        answerView?.alpha = 0f
+        answerView?.translationY = 10f
+        answerView?.animate()?.alpha(1f)?.translationY(0f)?.setDuration(260)?.start()
 
         captureButton = Button(this).apply {
             this.text = "تشخیص و پاسخ"
@@ -191,6 +197,15 @@ class AnswerOverlayService : Service() {
 
         windowManager?.addView(root, params)
         overlayRoot = root
+    }
+
+    private fun animateAnswer(text: String) {
+        val view = answerView ?: return
+        view.animate().cancel()
+        view.animate().alpha(0f).translationY(6f).setDuration(110).withEndAction {
+            view.text = text
+            view.animate().alpha(1f).translationY(0f).setDuration(220).start()
+        }.start()
     }
 
     private fun showAnswerHighlight(left: Int, top: Int, right: Int, bottom: Int) {
