@@ -81,10 +81,11 @@ class AnswerOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(this).apply {
-            this.text = "●  QuizAI  •  پاسخ"
+            this.text = "⠿  QuizAI  •  پاسخ"
             setTextColor(Color.rgb(199, 243, 107))
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
+            setPadding(8, 10, 8, 10)
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         val close = Button(this).apply {
@@ -131,7 +132,13 @@ class AnswerOverlayService : Service() {
                 }
             }
         }
-        root.addView(captureButton, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 10 })
+        root.addView(captureButton, LinearLayout.LayoutParams(-2, 48).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = 10
+            leftMargin = 12
+            rightMargin = 12
+        })
+        captureButton?.setPadding(28, 0, 28, 0)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -142,10 +149,14 @@ class AnswerOverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = 96
-            width = (resources.displayMetrics.widthPixels * 0.90f).toInt()
+            val density = resources.displayMetrics.density
+            width = minOf(
+                resources.displayMetrics.widthPixels - (32 * density).toInt(),
+                (340 * density).toInt()
+            )
         }
 
-        header.setOnTouchListener(object : View.OnTouchListener {
+        val dragListener = object : View.OnTouchListener {
             private var initialX = 0
             private var initialY = 0
             private var downX = 0f
@@ -160,15 +171,23 @@ class AnswerOverlayService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        params.x = initialX + (event.rawX - downX).toInt()
-                        params.y = initialY + (event.rawY - downY).toInt()
+                        val screenWidth = resources.displayMetrics.widthPixels
+                        val screenHeight = resources.displayMetrics.heightPixels
+                        val nextX = initialX + (event.rawX - downX).toInt()
+                        val nextY = initialY + (event.rawY - downY).toInt()
+                        val horizontalLimit = ((screenWidth - root.width) / 2).coerceAtLeast(0)
+                        params.x = nextX.coerceIn(-horizontalLimit, horizontalLimit)
+                        params.y = nextY.coerceIn(0, (screenHeight - root.height).coerceAtLeast(0))
                         runCatching { windowManager?.updateViewLayout(root, params) }
                         return true
                     }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
                 }
                 return false
             }
-        })
+        }
+        header.setOnTouchListener(dragListener)
+        title.setOnTouchListener(dragListener)
 
         windowManager?.addView(root, params)
         overlayRoot = root
