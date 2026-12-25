@@ -34,5 +34,6 @@ data class QuizAnswer(
     val optionBounds: QuizOptionBounds? = null,
     val requestDurationMs: Long = 0L,
     val serverProcessingMs: Long = 0L,
-    val fromCache: Boolean = false
+    val fromCache: Boolean = false,
+    val fromEdgeCache: Boolean = false
 )
