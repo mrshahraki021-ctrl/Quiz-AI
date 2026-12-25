@@ -226,6 +226,18 @@ private fun StudioScreen(onBack: () -> Unit) {
                 }
                 if (question.options.size < 2) error("گزینه‌های سؤال به‌طور کامل تشخیص داده نشدند؛ کمی صبر کن تا متن واضح شود.")
 
+                val cachedAnswer = history.findAnswer(normalizedText)
+                if (cachedAnswer != null) {
+                    answer = cachedAnswer
+                    status = "پاسخ از حافظه محلی پیدا شد."
+                    if (Settings.canDrawOverlays(context)) {
+                        val cachedOverlay = Intent(context, AnswerOverlayService::class.java)
+                            .putExtra(AnswerOverlayService.EXTRA_ANSWER, cachedAnswer.answerText)
+                        ContextCompat.startForegroundService(context, cachedOverlay)
+                    }
+                    return@launch
+                }
+
                 if (BuildConfig.QUIZAI_API_URL.isBlank()) {
                     val message = "تصویر دریافت شد، اما نشانی سرویس هوش مصنوعی تنظیم نشده است."
                     status = message
@@ -242,29 +254,19 @@ private fun StudioScreen(onBack: () -> Unit) {
                     val resultAnswer = result.getOrThrow()
                     lastSubmittedText = normalizedText
                     answer = resultAnswer
-                    history.add(question.question.ifBlank { question.rawText }, resultAnswer.answerText, resultAnswer.optionLabel)
+                    history.add(question.rawText, resultAnswer.answerText, resultAnswer.optionLabel)
                     status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
                         "تصویر تحلیل شد، اما سؤال یا گزینه‌ها برای پاسخ مطمئن کافی نبودند."
                     } else {
                         "پاسخ آماده شد و در پنل شناور نمایش داده شد."
                     }
                     if (Settings.canDrawOverlays(context)) {
-                        val highlightBounds = resultAnswer.optionBounds.takeIf {
-                            resultAnswer.confidence >= 0.35 && !resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)
-                        }
                         val overlayIntent = Intent(context, AnswerOverlayService::class.java)
                             .putExtra(
                                 AnswerOverlayService.EXTRA_ANSWER,
-                                if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) {
-                                    "پاسخ مطمئن پیدا نشد\n${resultAnswer.explanation}"
-                                } else {
-                                    "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\n${resultAnswer.explanation}"
-                                }
+                                if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) "پاسخ نامشخص"
+                                else resultAnswer.answerText.ifBlank { resultAnswer.optionLabel }
                             )
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, highlightBounds?.left ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, highlightBounds?.top ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, highlightBounds?.right ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, highlightBounds?.bottom ?: -1)
                         ContextCompat.startForegroundService(context, overlayIntent)
                     } else {
                         status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
