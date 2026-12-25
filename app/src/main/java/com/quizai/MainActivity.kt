@@ -231,6 +231,9 @@ private fun StudioScreen(onBack: () -> Unit) {
                         "پاسخ آماده شد و در پنل شناور نمایش داده شد."
                     }
                     if (Settings.canDrawOverlays(context)) {
+                        val highlightBounds = resultAnswer.optionBounds.takeIf {
+                            resultAnswer.confidence >= 0.35 && !resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)
+                        }
                         val overlayIntent = Intent(context, AnswerOverlayService::class.java)
                             .putExtra(
                                 AnswerOverlayService.EXTRA_ANSWER,
@@ -240,10 +243,10 @@ private fun StudioScreen(onBack: () -> Unit) {
                                     "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\n${resultAnswer.explanation}"
                                 }
                             )
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, resultAnswer.optionBounds?.left ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, resultAnswer.optionBounds?.top ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, resultAnswer.optionBounds?.right ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, resultAnswer.optionBounds?.bottom ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, highlightBounds?.left ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, highlightBounds?.top ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, highlightBounds?.right ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, highlightBounds?.bottom ?: -1)
                         ContextCompat.startForegroundService(context, overlayIntent)
                     } else {
                         status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
