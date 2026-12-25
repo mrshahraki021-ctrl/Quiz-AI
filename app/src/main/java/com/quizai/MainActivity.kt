@@ -57,14 +57,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Ink = Color(0xFF142A25)
-private val Panel = Color(0xFF203B32)
-private val Violet = Color(0xFFFFB27A)
-private val Cyan = Color(0xFFA8C39A)
-private val Muted = Color(0xFFB8C6B4)
-private val White = Color(0xFFFFF5E8)
-private val Melon = Color(0xFFF47F67)
-private val Leaf = Color(0xFF5F8B69)
+private val Ink = Color(0xFF080D14)
+private val Panel = Color(0xFF121D2A)
+private val PanelRaised = Color(0xFF1A2939)
+private val Violet = Color(0xFFFF936D)
+private val Cyan = Color(0xFF91E5D2)
+private val Muted = Color(0xFF9BAABD)
+private val White = Color(0xFFF4F7FA)
+private val Melon = Color(0xFFFF936D)
+private val Leaf = Color(0xFFC7F36B)
+private val Lime = Color(0xFFC7F36B)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,7 +91,7 @@ private fun QuizAiApp() {
     Scaffold(
         containerColor = Ink,
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF1A332B)) {
+            NavigationBar(containerColor = Color(0xFF0D1520), tonalElevation = 0.dp) {
                 listOf(
                     Triple("خانه", Icons.Rounded.Home, 0),
                     Triple("تاریخچه", Icons.Rounded.History, 1),
@@ -99,13 +101,22 @@ private fun QuizAiApp() {
                         selected = tab == index && !studio,
                         onClick = { tab = index; studio = false },
                         icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label, fontSize = 11.sp) }
+                        label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Lime, selectedTextColor = Lime,
+                            indicatorColor = Color(0xFF26372E),
+                            unselectedIconColor = Muted, unselectedTextColor = Muted
+                        )
                     )
                 }
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Color(0xFF1D3C31), Ink))).padding(padding)) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF0A111B), Ink, Color(0xFF101D27))))
+                .padding(padding)
+        ) {
             AnimatedContent(if (studio) "studio" else tab.toString(), label = "navigation") { page ->
                 when (page) {
                     "studio" -> StudioScreen(onBack = { studio = false })
@@ -120,69 +131,123 @@ private fun QuizAiApp() {
 
 @Composable
 private fun HomeScreen(onStart: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "logo-pulse")
+    val transition = rememberInfiniteTransition(label = "hero-pulse")
     val pulse by transition.animateFloat(
         0.96f, 1.04f,
-        infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pulse"
     )
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.Start
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(Modifier.size(54.dp))
+            BrandMark(Modifier.size(52.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("QuizAI", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = White)
-                Text("دستیار هوشمند کوییز", fontSize = 12.sp, color = Muted)
+                Text("QuizAI", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.7).sp)
+                Text("MAJOR • SMART ASSISTANT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             }
-            Text("MAJOR EDITION", color = Cyan, fontSize = 10.sp,
-                modifier = Modifier.clip(CircleShape).background(Color(0xFF1C2440)).padding(10.dp))
+            Row(
+                Modifier.clip(CircleShape).background(Color(0xFF18352B))
+                    .border(1.dp, Lime.copy(alpha = .25f), CircleShape).padding(horizontal = 11.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Lime))
+                Spacer(Modifier.width(7.dp))
+                Text("آماده", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(26.dp))
         Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF355C48), Color(0xFF244638), Color(0xFF9A765A))))
-                .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(30.dp)).padding(22.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1B3445), Color(0xFF1C302D), Color(0xFF33252D))))
+                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(32.dp)).padding(22.dp)
         ) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 5.dp)
+                    .size(104.dp).scale(pulse).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Lime.copy(alpha = .23f), Violet.copy(alpha = .08f), Color.Transparent)))
+            )
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.SportsSoccer, null, tint = Cyan, modifier = Modifier.scale(pulse).size(28.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text("همراه هوشمند بازی", color = Cyan, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(18.dp))
-                Text("سریع ببین.\nهوشمند پاسخ بگیر.", color = White, fontSize = 27.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(10.dp))
-                Text("QuizAI سؤال‌های Major را تشخیص می‌دهد و پاسخ را روی همان بازی، در پنل شناور نشان می‌دهد.", color = Color(0xFFD0D5E8), fontSize = 13.sp, lineHeight = 23.sp)
-                Spacer(Modifier.height(22.dp))
-                Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
-                    Icon(Icons.Rounded.PlayArrow, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("شروع دستیار", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Icon(Icons.Rounded.Bolt, null, tint = Lime, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Rounded.ChevronLeft, null)
+                    Text("FAST AI ENGINE", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                }
+                Spacer(Modifier.height(20.dp))
+                Text("هر سؤال، فقط\nیک لمس تا پاسخ.", color = White, fontSize = 30.sp, lineHeight = 39.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.height(11.dp))
+                Text(
+                    "سؤال را روی بازی انتخاب کن؛ QuizAI متن را روی گوشی می‌خواند و پاسخ را در پنجره شناور نمایش می‌دهد.",
+                    color = Color(0xFFC0CCD8), fontSize = 13.sp, lineHeight = 22.sp
+                )
+                Spacer(Modifier.height(24.dp))
+                Button(
+                    onClick = onStart,
+                    modifier = Modifier.fillMaxWidth().height(58.dp),
+                    shape = RoundedCornerShape(19.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
+                ) {
+                    Icon(Icons.Rounded.RocketLaunch, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text("ورود به دستیار", fontWeight = FontWeight.Black, fontSize = 15.sp)
+                    Spacer(Modifier.width(5.dp))
+                    Icon(Icons.Rounded.ArrowBack, null, modifier = Modifier.size(18.dp))
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Text("امکانات دستیار", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MetricCard(Modifier.weight(1f), Icons.Rounded.CenterFocusStrong, "OCR روی گوشی", "بدون ارسال تصویر", Cyan)
+            MetricCard(Modifier.weight(1f), Icons.Rounded.FlashOn, "پاسخ هوشمند", "متن سبک و سریع", Lime)
+        }
+        Spacer(Modifier.height(25.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ساخته‌شده برای بازی", color = White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("QUIZAI CORE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
         Spacer(Modifier.height(12.dp))
-        FeatureCard(Icons.Rounded.CameraAlt, "تشخیص هوشمند سؤال", "بررسی تغییرات صفحه و استخراج متن روی گوشی", Cyan)
+        FeatureCard(Icons.Rounded.TouchApp, "یک لمس برای هر سؤال", "تا وقتی دکمه شناور را نزنی، هیچ OCR یا درخواست هوش مصنوعی اجرا نمی‌شود.", Lime)
         Spacer(Modifier.height(10.dp))
-        FeatureCard(Icons.Rounded.AutoAwesome, "تحلیل سریع", "پاسخ تکراری از حافظه محلی؛ سؤال جدید با تحلیل متنی", Violet)
+        FeatureCard(Icons.Rounded.AutoAwesome, "تحلیل متنی هوشمند", "فقط متن سؤال و گزینه‌ها برای تحلیل ارسال می‌شود؛ نه تصویر صفحه.", Violet)
         Spacer(Modifier.height(10.dp))
-        FeatureCard(Icons.Rounded.Bolt, "پاسخ روی بازی", "فقط جواب لازم؛ بدون نیاز به خروج از بازی", Color(0xFFFFC56B))
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF294538)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Shield, null, tint = Cyan)
-            Spacer(Modifier.width(10.dp))
+        FeatureCard(Icons.Rounded.MyLocation, "انتخاب دقیق گزینه", "پاسخ همراه با موقعیت گزینه برمی‌گردد تا پنل شناور بتواند آن را مشخص کند.", Cyan)
+        Spacer(Modifier.height(18.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF14241F))
+                .border(1.dp, Leaf.copy(alpha = .18f), RoundedCornerShape(20.dp)).padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Shield, null, tint = Leaf, modifier = Modifier.size(23.dp))
+            Spacer(Modifier.width(11.dp))
             Column {
-                Text("حریم خصوصی در اولویت است", color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("ضبط فقط با اجازه و شروع مستقیم تو انجام می‌شود.", color = Muted, fontSize = 10.sp)
+                Text("حریم خصوصی، از ابتدا", color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("تصویر روی دستگاه می‌ماند؛ فقط متن برای تحلیل ارسال می‌شود.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
             }
         }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun MetricCard(
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(21.dp)).background(Panel)
+            .border(1.dp, Color.White.copy(alpha = .06f), RoundedCornerShape(21.dp)).padding(15.dp)
+    ) {
+        Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(13.dp))
+        Text(title, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(subtitle, color = Muted, fontSize = 10.sp)
     }
 }
 
@@ -196,6 +261,8 @@ private fun StudioScreen(onBack: () -> Unit) {
     var pendingCapturePath by remember { mutableStateOf<String?>(null) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
     var answer by remember { mutableStateOf<QuizAnswer?>(null) }
+    var ocrDurationMs by remember { mutableLongStateOf(0L) }
+    var totalDurationMs by remember { mutableLongStateOf(0L) }
     val recognizer = remember { QuestionTextRecognizer() }
     val history = remember { QuizHistoryStore(context) }
 
@@ -207,6 +274,7 @@ private fun StudioScreen(onBack: () -> Unit) {
         }
         busy = true
         scope.launch {
+            val totalStartedAt = android.os.SystemClock.elapsedRealtime()
             answer = null
             status = "تصویر دریافت شد؛ در حال آماده‌سازی تحلیل…"
             var bitmap: android.graphics.Bitmap? = null
@@ -214,8 +282,10 @@ private fun StudioScreen(onBack: () -> Unit) {
                 bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path) }
                     ?: error("تصویر دریافت‌شده قابل خواندن نیست.")
                 status = "در حال تشخیص متن تصویر…"
+                val ocrStartedAt = android.os.SystemClock.elapsedRealtime()
                 val question = runCatching { recognizer.recognize(bitmap!!) }
                     .getOrElse { QuizQuestion("", emptyList(), "") }
+                ocrDurationMs = android.os.SystemClock.elapsedRealtime() - ocrStartedAt
                 recognized = question
                 val normalizedText = question.rawText.lowercase().replace(Regex("\\s+"), " ").trim()
                 if (normalizedText.isBlank()) error("متن انگلیسی سؤال تشخیص داده نشد؛ صفحه را واضح‌تر نمایش بده.")
@@ -235,6 +305,7 @@ private fun StudioScreen(onBack: () -> Unit) {
                         QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question)
                     }
                     val resultAnswer = result.getOrThrow()
+                    totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
                     answer = resultAnswer
                     history.add(question.rawText, resultAnswer.answerText, resultAnswer.optionLabel)
                     status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
@@ -255,6 +326,7 @@ private fun StudioScreen(onBack: () -> Unit) {
                     }
                 }
             } catch (error: Exception) {
+                totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
                 val message = error.message ?: "در پردازش تصویر خطایی رخ داد."
                 status = message
                 if (Settings.canDrawOverlays(context)) {
@@ -336,21 +408,29 @@ private fun StudioScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("فضای تحلیل", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            Text("بازگشت", color = Cyan, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text("فضای دستیار", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text("آماده‌سازی یک لمس تا پاسخ", color = Muted, fontSize = 11.sp)
+            }
+            Text("بازگشت", color = Lime, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
-        Text("پس از شروع، برای هر سؤال فقط دکمه شناور «تشخیص و پاسخ» را بزن؛ تا قبل از آن هیچ تحلیلی انجام نمی‌شود.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(22.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF355C48), Color(0xFF244638), Color(0xFF9A765A)))).padding(22.dp)) {
+        Spacer(Modifier.height(18.dp))
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1B3445), Color(0xFF20362F), Color(0xFF302630))))
+                .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(28.dp)).padding(20.dp)
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                BrandMark(Modifier.size(72.dp))
+                BrandMark(Modifier.size(66.dp))
                 Spacer(Modifier.height(14.dp))
-                Text("پایش هوشمند و پیوسته", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(if (monitoring) "دستیار فعال است" else "شروع دستیار QuizAI", color = White, fontSize = 19.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(8.dp))
-                Text("پس از یک بار تأیید مجوز، تغییر صفحه بررسی می‌شود؛ OCR روی گوشی انجام می‌شود و فقط متن سؤال به هوش مصنوعی می‌رود.", color = Color(0xFFC5CBE0), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                Text(
+                    "بعد از فعال‌سازی، هر بار که دکمه شناور را لمس کنی یک تصویر گرفته می‌شود؛ OCR روی گوشی انجام می‌شود و فقط متن سؤال به هوش مصنوعی می‌رود.",
+                    color = Color(0xFFC0CCD8), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center
+                )
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = {
@@ -360,13 +440,14 @@ private fun StudioScreen(onBack: () -> Unit) {
                         captureLauncher.launch(manager.createScreenCaptureIntent())
                     },
                     enabled = !busy && !monitoring,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(17.dp)
+                    modifier = Modifier.fillMaxWidth().height(55.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)
                 ) {
-                    if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Rounded.CameraAlt, null)
+                    if (busy) CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = Ink)
+                    else Icon(Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (busy) "در حال پردازش…" else if (monitoring) "پایش فعال است" else "شروع پایش خودکار", fontWeight = FontWeight.Bold)
+                    Text(if (busy) "در حال آماده‌سازی…" else if (monitoring) "دستیار فعال است" else "فعال‌سازی دستیار", fontWeight = FontWeight.Black)
                 }
                 if (monitoring) {
                     Spacer(Modifier.height(10.dp))
@@ -374,44 +455,71 @@ private fun StudioScreen(onBack: () -> Unit) {
                         onClick = {
                             context.startService(Intent(context, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_STOP))
                             monitoring = false
-                            status = "درخواست توقف پایش ارسال شد."
+                            status = "درخواست توقف دستیار ارسال شد."
                         },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(17.dp)
+                        modifier = Modifier.fillMaxWidth().height(49.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = White)
                     ) {
                         Icon(Icons.Rounded.Stop, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("توقف پایش خودکار")
+                        Text("توقف دستیار")
                     }
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Spacer(Modifier.height(14.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(21.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .06f))) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("وضعیت", color = Cyan, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(status, color = White, fontSize = 13.sp, lineHeight = 21.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (monitoring) Lime else Violet))
+                    Spacer(Modifier.width(8.dp))
+                    Text("وضعیت سیستم", color = White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(if (monitoring) "READY" else "IDLE", color = if (monitoring) Lime else Muted, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(status, color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
             }
         }
         recognized?.let { q ->
-            Spacer(Modifier.height(14.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Spacer(Modifier.height(12.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(21.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("متن استخراج‌شده", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("متن استخراج‌شده", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text(q.rawText.ifBlank { "متنی پیدا نشد." }, color = White, fontSize = 13.sp, lineHeight = 21.sp)
+                    Text(q.rawText.ifBlank { "متنی پیدا نشد." }, color = White, fontSize = 12.sp, lineHeight = 19.sp)
                 }
             }
         }
         answer?.let { a ->
-            Spacer(Modifier.height(14.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF12352F))) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("پاسخ پیشنهادی: ${a.optionLabel}", color = Color(0xFF8AF0BD), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(a.answerText, color = White)
-                    Text(a.explanation, color = Color(0xFFD2E7DD), fontSize = 12.sp)
-                    Text("اطمینان: ${(a.confidence * 100).toInt()}٪", color = Color(0xFF8AF0BD), fontSize = 11.sp)
+            Spacer(Modifier.height(12.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17271F)), shape = RoundedCornerShape(23.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Lime.copy(alpha = .24f))) {
+                Column(Modifier.fillMaxWidth().padding(17.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("پاسخ تشخیص‌داده‌شده", color = Lime, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("${(a.confidence * 100).toInt()}٪ اطمینان", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("گزینه ${a.optionLabel}", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(a.answerText, color = Color(0xFFDCE8E0), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    if (a.explanation.isNotBlank()) {
+                        Spacer(Modifier.height(7.dp))
+                        Text(a.explanation, color = Muted, fontSize = 11.sp, lineHeight = 18.sp)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Divider(color = Color.White.copy(alpha = .10f))
+                    Spacer(Modifier.height(11.dp))
+                    Text("زمان‌بندی این درخواست", color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        TimingChip(Modifier.weight(1f), "OCR", ocrDurationMs)
+                        TimingChip(Modifier.weight(1f), "شبکه", a.requestDurationMs)
+                        TimingChip(Modifier.weight(1f), "AI", a.serverProcessingMs)
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    Text("کل زمان: ${"%.2f".format(java.util.Locale.US, totalDurationMs / 1000.0)} ثانیه", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -425,17 +533,49 @@ private fun HistoryScreen() {
     val store = remember { QuizHistoryStore(context) }
     var revision by remember { mutableIntStateOf(0) }
     val items = remember(revision) { store.all() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("تاریخچه تحلیل‌ها", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("پاک‌کردن", color = Cyan, modifier = Modifier.clickable { store.clear(); revision++ }.padding(8.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Text("تاریخچه", color = White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text("مرور پاسخ‌های قبلی QuizAI", color = Muted, fontSize = 11.sp)
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${items.length()} تحلیل ذخیره‌شده", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("سؤال‌ها فقط روی همین دستگاه نگهداری می‌شوند.", color = Muted, fontSize = 10.sp)
+            }
+            Text("پاک‌کردن", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { store.clear(); revision++ }.padding(8.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        if (items.length() == 0) Text("هنوز تحلیلی ذخیره نشده است.", color = Muted)
-        else for (i in items.length() - 1 downTo 0) {
-            val item = items.optJSONObject(i) ?: continue
-            FeatureCard(Icons.Rounded.CheckCircle, "گزینه ${item.optString("option")}", item.optString("question").ifBlank { item.optString("answer") }, Cyan)
-            Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
+        if (items.length() == 0) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).padding(28.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.History, null, tint = Muted, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("هنوز تحلیلی ثبت نشده است", color = White, fontWeight = FontWeight.Bold)
+                    Text("بعد از اولین پاسخ، نتیجه اینجا نمایش داده می‌شود.", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center)
+                }
+            }
+        } else {
+            for (i in items.length() - 1 downTo 0) {
+                val item = items.optJSONObject(i) ?: continue
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .05f))) {
+                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("گزینه ${item.optString("option")}", color = Lime, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Icon(Icons.Rounded.CheckCircle, null, tint = Lime, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(item.optString("question").ifBlank { item.optString("answer") }, color = White, fontSize = 12.sp, lineHeight = 19.sp, maxLines = 4)
+                        val answerText = item.optString("answer")
+                        if (answerText.isNotBlank()) {
+                            Spacer(Modifier.height(5.dp))
+                            Text(answerText, color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
         }
     }
 }
@@ -443,61 +583,95 @@ private fun HistoryScreen() {
 @Composable
 private fun SettingsScreen() {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
-        Text("تنظیمات", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(8.dp))
-        Text("کنترل‌های اصلی QuizAI", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(22.dp))
-        FeatureCard(Icons.Rounded.Security, "مجوز پنل شناور", "برای نمایش پاسخ روی بازی، این مجوز لازم است.", Cyan)
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = {
-            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
-        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-            Text("مدیریت مجوز نمایش روی برنامه‌ها")
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            if (Settings.canDrawOverlays(context)) "پنل شناور آماده نمایش است." else "برای دیدن جواب روی بازی، مجوز پنل شناور را فعال کن.",
-            color = if (Settings.canDrawOverlays(context)) Cyan else Muted, fontSize = 12.sp
-        )
-        Spacer(Modifier.height(22.dp))
-        FeatureCard(Icons.Rounded.ScreenShare, "اشتراک‌گذاری صفحه", "شروع پایش فقط با اجازه خود اندروید انجام می‌شود؛ پردازش تصویر روی گوشی می‌ماند.", Melon)
-        Spacer(Modifier.height(18.dp))
-        Text("حریم خصوصی", color = White, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text("تصویر صفحه به سرور ارسال نمی‌شود. فقط متن سؤال و گزینه‌ها برای تحلیل سؤال‌های جدید ارسال می‌شود.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+    val overlayAllowed = Settings.canDrawOverlays(context)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Text("تنظیمات", color = White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text("مدیریت دسترسی‌ها و حریم خصوصی", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(20.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(Lime.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Layers, null, tint = Lime)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("نمایش روی برنامه‌های دیگر", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("برای نمایش پاسخ روی بازی لازم است.", color = Muted, fontSize = 10.sp)
+                    }
+                    Text(if (overlayAllowed) "فعال" else "خاموش", color = if (overlayAllowed) Lime else Violet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(15.dp))
+                Button(
+                    onClick = {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                    },
+                    modifier = Modifier.fillMaxWidth().height(49.dp), shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)
+                ) { Text("مدیریت مجوز پنل شناور", fontWeight = FontWeight.Bold) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FeatureCard(Icons.Rounded.ScreenShare, "مجوز ضبط صفحه", "در شروع دستیار، اندروید اجازه اشتراک‌گذاری صفحه را مستقیماً از تو می‌گیرد.", Violet)
+        Spacer(Modifier.height(12.dp))
+        FeatureCard(Icons.Rounded.Lock, "حریم خصوصی", "تصویر صفحه به سرور ارسال نمی‌شود. فقط متن سؤال و گزینه‌ها برای تحلیل ارسال می‌شوند.", Cyan)
+        Spacer(Modifier.height(12.dp))
+        FeatureCard(Icons.Rounded.Speed, "عملکرد و سرعت", "زمان OCR، رفت‌وبرگشت شبکه و پردازش سرور در نتیجه هر سؤال اندازه‌گیری می‌شود.", Lime)
+        Spacer(Modifier.height(18.dp))
         OutlinedButton(
             onClick = {
-                val testIntent = Intent(context, AnswerOverlayService::class.java)
-                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "Liverpool")
+                val testIntent = Intent(context, AnswerOverlayService::class.java).putExtra(AnswerOverlayService.EXTRA_ANSWER, "Liverpool")
                 ContextCompat.startForegroundService(context, testIntent)
             },
-            enabled = Settings.canDrawOverlays(context),
-            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)
-        ) { Text("آزمایش نمایش پاسخ شناور") }
+            enabled = overlayAllowed,
+            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = White)
+        ) {
+            Icon(Icons.Rounded.Visibility, null)
+            Spacer(Modifier.width(8.dp))
+            Text("آزمایش پنجره شناور")
+        }
     }
 }
 
 @Composable
 private fun BrandMark(modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Melon, Color(0xFFE98B66), Leaf))).border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.SportsSoccer, contentDescription = "QuizAI", tint = White, modifier = Modifier.size(31.dp))
-        Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(Cyan))
+    Box(
+        modifier.clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(Lime, Color(0xFF75B98A), Violet)))
+            .border(1.dp, Color.White.copy(alpha = .28f), RoundedCornerShape(18.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Rounded.SportsSoccer, contentDescription = "QuizAI", tint = Ink, modifier = Modifier.size(31.dp))
+        Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(White))
     }
 }
 
 @Composable
 private fun FeatureCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, description: String, accent: Color) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Color.White.copy(alpha = .06f), RoundedCornerShape(20.dp)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(23.dp))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)
+            .border(1.dp, Color.White.copy(alpha = .055f), RoundedCornerShape(20.dp)).padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(description, color = Muted, fontSize = 10.sp, lineHeight = 16.sp, maxLines = 3)
         }
+        Icon(Icons.Rounded.ChevronLeft, null, tint = Muted.copy(alpha = .7f), modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun TimingChip(modifier: Modifier, label: String, milliseconds: Long) {
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF0E1B17)).padding(horizontal = 9.dp, vertical = 9.dp)) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(3.dp))
+        Text(if (milliseconds > 0) "${milliseconds}ms" else "—", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Black)
     }
 }
