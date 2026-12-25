@@ -22,7 +22,8 @@ class QuizAnalysisClient(
         require(question.options.size >= 2) { "حداقل دو گزینه مستقل از تصویر تشخیص داده نشد." }
         val payload = JSONObject().apply {
             put("question", question.question)
-            put("rawText", rawText)
+            // The structured question and options already contain the OCR result; send full OCR only as a fallback.
+            put("rawText", if (question.question.isBlank()) rawText else "")
             put("options", JSONArray().apply {
                 question.options.forEach { option ->
                     put(JSONObject().apply {
@@ -40,6 +41,7 @@ class QuizAnalysisClient(
                 }
             })
         }
+        val requestBody = payload.toString().toByteArray(Charsets.UTF_8)
         val requestStartedAt = SystemClock.elapsedRealtime()
         val connection = URL(endpoint).openConnection() as HttpURLConnection
         try {
@@ -47,10 +49,12 @@ class QuizAnalysisClient(
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
             connection.doOutput = true
+            connection.useCaches = false
+            connection.setFixedLengthStreamingMode(requestBody.size)
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Connection", "keep-alive")
-            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            connection.outputStream.use { it.write(requestBody) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
