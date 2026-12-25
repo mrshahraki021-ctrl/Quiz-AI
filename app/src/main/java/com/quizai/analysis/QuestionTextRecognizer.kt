@@ -27,17 +27,28 @@ class QuestionTextRecognizer {
     private data class OcrLine(val text: String, val box: android.graphics.Rect)
 
     suspend fun recognize(bitmap: Bitmap): QuizQuestion {
-        val first = parse(awaitRecognition(bitmap), bitmap.width, bitmap.height)
-        if (first.rawText.length >= 24 && first.options.size >= 2) return first
-
-        val enhanced = enhanceForOcr(bitmap)
-        return try {
-            val second = parse(awaitRecognition(enhanced), enhanced.width, enhanced.height)
-            val firstScore = first.rawText.length + first.options.size * 90
-            val secondScore = second.rawText.length + second.options.size * 90
-            if (secondScore > firstScore) second else first
+        // Restrict OCR to the Major question card and answer choices.
+        val cropLeft = (bitmap.width * 0.10f).toInt()
+        val cropTop = (bitmap.height * 0.22f).toInt()
+        val cropRight = (bitmap.width * 0.90f).toInt()
+        val cropBottom = (bitmap.height * 0.94f).toInt()
+        val quizFrame = Bitmap.createBitmap(bitmap, cropLeft, cropTop,
+            (cropRight - cropLeft).coerceAtLeast(1),
+            (cropBottom - cropTop).coerceAtLeast(1))
+        try {
+            val first = parse(awaitRecognition(quizFrame), quizFrame.width, quizFrame.height)
+            if (first.rawText.length >= 24 && first.options.size >= 2) return first
+            val enhanced = enhanceForOcr(quizFrame)
+            return try {
+                val second = parse(awaitRecognition(enhanced), enhanced.width, enhanced.height)
+                val firstScore = first.rawText.length + first.options.size * 90
+                val secondScore = second.rawText.length + second.options.size * 90
+                if (secondScore > firstScore) second else first
+            } finally {
+                enhanced.recycle()
+            }
         } finally {
-            enhanced.recycle()
+            quizFrame.recycle()
         }
     }
 
@@ -146,10 +157,10 @@ class QuestionTextRecognizer {
     fun close() = recognizer.close()
 
     companion object {
-        private const val QUESTION_REGION_TOP = 0.20f
-        private const val QUESTION_REGION_BOTTOM = 0.55f
-        private const val ANSWER_REGION_TOP = 0.60f
-        private const val ANSWER_REGION_BOTTOM = 0.94f
+        private const val QUESTION_REGION_TOP = 0.10f
+        private const val QUESTION_REGION_BOTTOM = 0.52f
+        private const val ANSWER_REGION_TOP = 0.52f
+        private const val ANSWER_REGION_BOTTOM = 0.98f
         private const val ROW_TOLERANCE = 0.045f
         private const val COLUMN_SPLIT_THRESHOLD = 0.18f
     }
