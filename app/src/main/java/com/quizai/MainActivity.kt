@@ -234,6 +234,10 @@ private fun StudioScreen(onBack: () -> Unit) {
                                     "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\n${resultAnswer.explanation}"
                                 }
                             )
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, resultAnswer.optionBounds?.left ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, resultAnswer.optionBounds?.top ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, resultAnswer.optionBounds?.right ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, resultAnswer.optionBounds?.bottom ?: -1)
                         ContextCompat.startForegroundService(context, overlayIntent)
                     } else {
                         status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
