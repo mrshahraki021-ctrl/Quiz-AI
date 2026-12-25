@@ -78,7 +78,8 @@ class QuizAnalysisClient(
                 confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0),
                 optionBounds = bounds,
                 requestDurationMs = SystemClock.elapsedRealtime() - requestStartedAt,
-                serverProcessingMs = json.optLong("serverProcessingMs", 0L).coerceAtLeast(0L)
+                serverProcessingMs = json.optLong("serverProcessingMs", 0L).coerceAtLeast(0L),
+                fromEdgeCache = json.optBoolean("cacheHit", false)
             )
         } finally { connection.disconnect() }
     }
