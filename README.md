@@ -77,6 +77,10 @@ Useful contributions include OCR accuracy, latency and reliability improvements,
 
 Use [GitHub Issues](https://github.com/mrshahraki021-ctrl/Quiz-AI/issues) to report bugs or suggest features. Please include your Android version, quiz mode, reproduction steps, and relevant logs—never include API keys or personal screen content.
 
+## License
+
+QuizAI is released under the [MIT License](LICENSE). You may use, modify, distribute, and sublicense the software subject to the license terms.
+
 ## Project
 
 - Source code: https://github.com/mrshahraki021-ctrl/Quiz-AI
