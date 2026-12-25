@@ -63,11 +63,10 @@ class QuestionTextRecognizer {
 
     private fun parse(lines: List<OcrLine>, width: Int, height: Int): QuizQuestion {
         val ordered = lines.sortedWith(compareBy<OcrLine> { it.box.centerY() }.thenBy { it.box.left })
-        val rawText = ordered.joinToString("\n") { it.text }
-        // The question card occupies the upper part of this quiz layout. The small Hint badge
-        // is deliberately excluded; answer cards are detected from their lower-screen positions.
+        // Ignore the app's top status/banner area; the actual question card is below it.
         val questionLines = ordered.filter {
-            it.box.centerY() < height * QUESTION_REGION_BOTTOM &&
+            it.box.centerY() >= height * QUESTION_REGION_TOP &&
+                it.box.centerY() < height * QUESTION_REGION_BOTTOM &&
                 !it.text.matches(Regex("(?i)^hint\\s*\\d*$"))
         }
         val candidates = ordered.filter { line ->
@@ -88,6 +87,9 @@ class QuestionTextRecognizer {
         }
         val sortedRows = rows.sortedBy { row -> row.map { it.box.centerY() }.average() }
         val optionLines = sortedRows.flatMap { row -> row.sortedBy { it.box.centerX() } }.take(8)
+        val rawText = (questionLines + optionLines).distinctBy { it.text to it.box.toShortString() }
+            .sortedWith(compareBy<OcrLine> { it.box.centerY() }.thenBy { it.box.left })
+            .joinToString("\n") { it.text }
 
         val distinctCenters = optionLines.map { it.box.centerX() }.sorted()
         val hasColumns = distinctCenters.size >= 2 &&
@@ -144,6 +146,7 @@ class QuestionTextRecognizer {
     fun close() = recognizer.close()
 
     companion object {
+        private const val QUESTION_REGION_TOP = 0.20f
         private const val QUESTION_REGION_BOTTOM = 0.55f
         private const val ANSWER_REGION_TOP = 0.60f
         private const val ANSWER_REGION_BOTTOM = 0.94f
