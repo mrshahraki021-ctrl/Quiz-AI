@@ -196,7 +196,6 @@ private fun StudioScreen(onBack: () -> Unit) {
     var pendingCapturePath by remember { mutableStateOf<String?>(null) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
     var answer by remember { mutableStateOf<QuizAnswer?>(null) }
-    var lastSubmittedText by remember { mutableStateOf("") }
     val recognizer = remember { QuestionTextRecognizer() }
     val history = remember { QuizHistoryStore(context) }
 
@@ -220,24 +219,7 @@ private fun StudioScreen(onBack: () -> Unit) {
                 recognized = question
                 val normalizedText = question.rawText.lowercase().replace(Regex("\\s+"), " ").trim()
                 if (normalizedText.isBlank()) error("متن انگلیسی سؤال تشخیص داده نشد؛ صفحه را واضح‌تر نمایش بده.")
-                if (normalizedText == lastSubmittedText) {
-                    status = "این سؤال قبلاً بررسی شده؛ منتظر سؤال جدید هستم."
-                    return@launch
-                }
                 if (question.options.size < 2) error("گزینه‌های سؤال به‌طور کامل تشخیص داده نشدند؛ کمی صبر کن تا متن واضح شود.")
-
-                val cachedAnswer = history.findAnswer(normalizedText)
-                if (cachedAnswer != null) {
-                    lastSubmittedText = normalizedText
-                    answer = cachedAnswer
-                    status = "پاسخ از حافظه محلی پیدا شد."
-                    if (Settings.canDrawOverlays(context)) {
-                        val cachedOverlay = Intent(context, AnswerOverlayService::class.java)
-                            .putExtra(AnswerOverlayService.EXTRA_ANSWER, cachedAnswer.answerText)
-                        ContextCompat.startForegroundService(context, cachedOverlay)
-                    }
-                    return@launch
-                }
 
                 if (BuildConfig.QUIZAI_API_URL.isBlank()) {
                     val message = "تصویر دریافت شد، اما نشانی سرویس هوش مصنوعی تنظیم نشده است."
@@ -253,7 +235,6 @@ private fun StudioScreen(onBack: () -> Unit) {
                         QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question)
                     }
                     val resultAnswer = result.getOrThrow()
-                    lastSubmittedText = normalizedText
                     answer = resultAnswer
                     history.add(question.rawText, resultAnswer.answerText, resultAnswer.optionLabel)
                     status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
@@ -300,12 +281,12 @@ private fun StudioScreen(onBack: () -> Unit) {
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
             if (Settings.canDrawOverlays(context)) {
                 val overlayLoading = Intent(context, AnswerOverlayService::class.java)
-                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "در حال دریافت تصویر از صفحه و تحلیل سؤال…")
+                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "آماده‌ام؛ برای تحلیل سؤال دکمه زیر را بزن.")
                 ContextCompat.startForegroundService(context, overlayLoading)
             }
             ContextCompat.startForegroundService(context, service)
             monitoring = true
-            status = "پایش خودکار فعال شد؛ با تغییر سؤال، تحلیل جدید انجام می‌شود."
+            status = "آماده است؛ برای هر سؤال، دکمه شناور «تشخیص و پاسخ» را بزن."
         } else {
             busy = false
             status = "مجوز ضبط صفحه داده نشد."
@@ -321,12 +302,12 @@ private fun StudioScreen(onBack: () -> Unit) {
                         if (!path.isNullOrBlank()) processCapture(path)
                     }
                     ScreenCaptureService.ACTION_CAPTURE_STATUS -> {
-                        status = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "پایش خودکار فعال است."
+                        status = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "آماده دریافت سؤال با دکمه شناور هستم."
                         monitoring = true
                     }
                     ScreenCaptureService.ACTION_CAPTURE_STOPPED -> {
                         monitoring = false
-                        status = "پایش خودکار متوقف شد."
+                        status = "دریافت تصویر متوقف شد."
                     }
                     ScreenCaptureService.ACTION_CAPTURE_FAILED -> {
                         val message = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "دریافت تصویر ناموفق بود."
@@ -361,7 +342,7 @@ private fun StudioScreen(onBack: () -> Unit) {
             Text("بازگشت", color = Cyan, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("یک بار شروع کن؛ QuizAI تا زمان توقف، تغییر سؤال‌ها را خودکار تشخیص می‌دهد.", color = Muted, fontSize = 13.sp)
+        Text("پس از شروع، برای هر سؤال فقط دکمه شناور «تشخیص و پاسخ» را بزن؛ تا قبل از آن هیچ تحلیلی انجام نمی‌شود.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF355C48), Color(0xFF244638), Color(0xFF9A765A)))).padding(22.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
