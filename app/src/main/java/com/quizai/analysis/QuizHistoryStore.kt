@@ -57,13 +57,8 @@ class QuizHistoryStore(context: Context) {
             val answer = item.optString("answer")
             val confidence = item.optDouble("confidence", 0.0)
             if (label.isBlank() || label.equals("UNKNOWN", true) || answer.isBlank() || confidence < 0.60) continue
-            val boundsJson = item.optJSONObject("bounds")
-            val bounds = boundsJson?.let {
-                QuizOptionBounds(
-                    it.optInt("left", -1), it.optInt("top", -1),
-                    it.optInt("right", -1), it.optInt("bottom", -1)
-                ).takeIf { value -> value.isValid() }
-            }
+            // Reuse the current OCR geometry, not stale coordinates from an earlier screen capture.
+            val bounds = question.options.firstOrNull { it.label.equals(label, ignoreCase = true) }?.bounds
             return QuizAnswer(
                 optionLabel = label,
                 answerText = answer,
