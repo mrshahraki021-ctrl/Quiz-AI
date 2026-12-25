@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.quizai.domain.QuizAnswer
 import com.quizai.domain.QuizQuestion
+import com.quizai.domain.QuizOptionBounds
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -47,11 +48,21 @@ class QuizAnalysisClient(
             val json = JSONObject(body)
             val label = json.optString("optionLabel").trim()
             check(label.isNotBlank()) { "هوش مصنوعی گزینه مشخصی برنگرداند." }
+            val boundsJson = json.optJSONObject("optionBounds")
+            val bounds = boundsJson?.let { boundsObject ->
+                QuizOptionBounds(
+                    left = boundsObject.optInt("left", -1),
+                    top = boundsObject.optInt("top", -1),
+                    right = boundsObject.optInt("right", -1),
+                    bottom = boundsObject.optInt("bottom", -1)
+                ).takeIf { candidate -> candidate.isValid() }
+            }
             QuizAnswer(
                 optionLabel = label,
                 answerText = json.optString("answerText"),
                 explanation = json.optString("explanation"),
-                confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0)
+                confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0),
+                optionBounds = bounds
             )
         } finally {
             connection.disconnect()
