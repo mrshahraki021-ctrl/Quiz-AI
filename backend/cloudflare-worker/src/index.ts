@@ -1,17 +1,3 @@
-export interface Env {
-  GEMINI_API_KEY: string;
-  GEMINI_MODEL?: string;
-}
-
-type Option = { label: string; text: string };
-type RequestBody = {
-  question?: string;
-  rawText?: string;
-  options?: Option[];
-  imageBase64?: string;
-  mimeType?: string;
-};
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -30,7 +16,7 @@ export default {
     }
 
     try {
-      const body = await request.json() as RequestBody;
+      const body = await request.json();
       const image = body.imageBase64?.trim();
       const rawText = body.rawText?.trim() || "";
       const question = body.question?.trim() || "";
@@ -53,7 +39,7 @@ export default {
         "Parsed options hint: " + JSON.stringify(body.options || [])
       ].join("\n");
 
-      const parts: Array<Record<string, unknown>> = [{ text: instructions }];
+      const parts = [{ text: instructions }];
       if (image) parts.push({ inlineData: { mimeType, data: image } });
 
       const model = env.GEMINI_MODEL || "gemini-2.5-flash";
@@ -69,11 +55,11 @@ export default {
         }
       );
 
-      const data = await upstream.json() as any;
+      const data = await upstream.json();
       if (!upstream.ok) {
         return Response.json({ error: "AI provider request failed", providerStatus: upstream.status }, { status: 502, headers: corsHeaders });
       }
-      const raw = data?.candidates?.[0]?.content?.parts?.find((part: any) => typeof part.text === "string")?.text;
+      const raw = data?.candidates?.[0]?.content?.parts?.find((part) => typeof part.text === "string")?.text;
       if (typeof raw !== "string") {
         return Response.json({ error: "AI provider returned no answer" }, { status: 502, headers: corsHeaders });
       }
@@ -89,7 +75,7 @@ export default {
         answerText: String(answer.answerText || ""),
         explanation: String(answer.explanation || ""),
         confidence: Math.max(0, Math.min(1, confidence)),
-        optionBounds: answer.optionBounds && [answer.optionBounds.left, answer.optionBounds.top, answer.optionBounds.right, answer.optionBounds.bottom].every((v: unknown) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 1000)
+        optionBounds: answer.optionBounds && [answer.optionBounds.left, answer.optionBounds.top, answer.optionBounds.right, answer.optionBounds.bottom].every((v) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 1000)
           ? answer.optionBounds
           : null
       }, { headers: corsHeaders });
