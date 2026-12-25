@@ -459,55 +459,39 @@ private fun HistoryScreen() {
 @Composable
 private fun SettingsScreen() {
     val context = LocalContext.current
-    val majorPrefs = remember { context.getSharedPreferences("major_accessibility", Context.MODE_PRIVATE) }
-    var majorText by remember { mutableStateOf(majorPrefs.getString("last_text", "").orEmpty()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
-        Text("تنظیمات", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(18.dp))
-        FeatureCard(Icons.Rounded.TextFields, "آزمایش خواندن مستقیم متن Major", "فقط متن قابل مشاهده Football Quiz خوانده می‌شود؛ هیچ گزینه‌ای لمس یا انتخاب نمی‌شود.", Cyan)
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }, modifier = Modifier.fillMaxWidth()) { Text("بازکردن تنظیمات دسترس‌پذیری اندروید") }
+        Text("تنظیمات", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = {
-            majorText = majorPrefs.getString("last_text", "").orEmpty()
-        }, modifier = Modifier.fillMaxWidth()) { Text("بررسی متن دریافت‌شده از بازی") }
-        if (majorText.isBlank()) {
-            Text("هنوز متنی از بازی دریافت نشده است. سرویس QuizAI را در تنظیمات دسترس‌پذیری فعال کن، وارد بخش Major شو و دوباره اینجا متن را بررسی کن.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
-        } else {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("متن خوانده‌شده از بازی", color = Cyan, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text(majorText, color = White, fontSize = 12.sp, lineHeight = 19.sp)
-                }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        FeatureCard(Icons.Rounded.Security, "مجوز پنل شناور", "برای نمایش پاسخ روی برنامه‌های دیگر", Violet)
+        Text("کنترل‌های اصلی QuizAI", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(22.dp))
+        FeatureCard(Icons.Rounded.Security, "مجوز پنل شناور", "برای نمایش پاسخ روی بازی، این مجوز لازم است.", Cyan)
         Spacer(Modifier.height(10.dp))
         Button(onClick = {
             context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
-        }, modifier = Modifier.fillMaxWidth()) { Text("مدیریت مجوز نمایش روی برنامه‌ها") }
+        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
+            Text("مدیریت مجوز نمایش روی برنامه‌ها")
+        }
         Spacer(Modifier.height(10.dp))
         Text(
-            if (Settings.canDrawOverlays(context)) "مجوز پنل شناور فعال است." else "برای دیدن پاسخ روی بازی، ابتدا مجوز پنل شناور را فعال کن.",
-            color = if (Settings.canDrawOverlays(context)) Cyan else Muted,
-            fontSize = 12.sp
+            if (Settings.canDrawOverlays(context)) "پنل شناور آماده نمایش است." else "برای دیدن جواب روی بازی، مجوز پنل شناور را فعال کن.",
+            color = if (Settings.canDrawOverlays(context)) Cyan else Muted, fontSize = 12.sp
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(22.dp))
+        FeatureCard(Icons.Rounded.ScreenShare, "اشتراک‌گذاری صفحه", "شروع پایش فقط با اجازه خود اندروید انجام می‌شود؛ پردازش تصویر روی گوشی می‌ماند.", Melon)
+        Spacer(Modifier.height(18.dp))
+        Text("حریم خصوصی", color = White, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text("تصویر صفحه به سرور ارسال نمی‌شود. فقط متن سؤال و گزینه‌ها برای تحلیل سؤال‌های جدید ارسال می‌شود.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+        Spacer(Modifier.height(20.dp))
         OutlinedButton(
             onClick = {
                 val testIntent = Intent(context, AnswerOverlayService::class.java)
-                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "پنل شناور QuizAI فعال است.\nاین پیام آزمایشی است؛ پس از تحلیل سؤال، پاسخ واقعی اینجا نمایش داده می‌شود.")
+                    .putExtra(AnswerOverlayService.EXTRA_ANSWER, "Liverpool")
                 ContextCompat.startForegroundService(context, testIntent)
             },
             enabled = Settings.canDrawOverlays(context),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("آزمایش پنل شناور") }
-        Spacer(Modifier.height(12.dp))
-        Text("آدرس Backend امن باید پس از انتشار سرویس تنظیم شود. کلید Gemini فقط در Cloudflare Secret می‌ماند و داخل APK قرار نمی‌گیرد.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)
+        ) { Text("آزمایش نمایش پاسخ شناور") }
     }
 }
 
