@@ -192,42 +192,58 @@ private fun StudioScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
     var answer by remember { mutableStateOf<QuizAnswer?>(null) }
-    var pendingPath by remember { mutableStateOf<String?>(null) }
     val recognizer = remember { QuestionTextRecognizer() }
     val history = remember { QuizHistoryStore(context) }
 
     fun processCapture(path: String) {
         scope.launch {
             busy = true
-            status = "در حال خواندن متن تصویر…"
+            answer = null
+            status = "تصویر دریافت شد؛ در حال آماده‌سازی تحلیل…"
+            var bitmap: android.graphics.Bitmap? = null
             try {
-                val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path) }
+                bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path) }
                     ?: error("تصویر دریافت‌شده قابل خواندن نیست.")
-                val question = recognizer.recognize(bitmap)
-                bitmap.recycle()
+                status = "در حال تشخیص متن تصویر…"
+                val question = runCatching { recognizer.recognize(bitmap!!) }
+                    .getOrElse { QuizQuestion("", emptyList(), "") }
                 recognized = question
-                if (question.rawText.isBlank()) {
-                    status = "متنی از تصویر تشخیص داده نشد. تصویر واضح‌تر یا بزرگ‌تری بگیر."
-                } else if (BuildConfig.QUIZAI_API_URL.isBlank()) {
-                    status = "متن استخراج شد؛ برای دریافت پاسخ هوشمند، نشانی Backend امن هنوز تنظیم نشده است."
+
+                if (BuildConfig.QUIZAI_API_URL.isBlank()) {
+                    status = "تصویر با موفقیت دریافت شد؛ اما سرویس هوش مصنوعی هنوز به برنامه متصل نشده است. ابتدا Backend امن باید منتشر و نشانی آن تنظیم شود."
                 } else {
-                    status = "در حال تحلیل سؤال با هوش مصنوعی…"
+                    status = "در حال ارسال امن تصویر برای خواندن سؤال فارسی و گزینه‌ها…"
                     val result = withContext(Dispatchers.IO) {
-                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question)
+                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question, bitmap!!)
                     }
                     val resultAnswer = result.getOrThrow()
                     answer = resultAnswer
-                    history.add(question.question, resultAnswer.answerText, resultAnswer.optionLabel)
-                    status = "پاسخ پیشنهادی آماده شد."
+                    history.add(question.question.ifBlank { question.rawText }, resultAnswer.answerText, resultAnswer.optionLabel)
+                    status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
+                        "تصویر تحلیل شد، اما سؤال یا گزینه‌ها برای پاسخ مطمئن کافی نبودند."
+                    } else {
+                        "پاسخ آماده شد و در پنل شناور نمایش داده شد."
+                    }
                     if (Settings.canDrawOverlays(context)) {
                         val overlayIntent = Intent(context, AnswerOverlayService::class.java)
-                            .putExtra(AnswerOverlayService.EXTRA_ANSWER, "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}")
-                        context.startService(overlayIntent)
+                            .putExtra(
+                                AnswerOverlayService.EXTRA_ANSWER,
+                                if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) {
+                                    "پاسخ مطمئن پیدا نشد\\n${resultAnswer.explanation}"
+                                } else {
+                                    "پاسخ: ${resultAnswer.optionLabel} — ${resultAnswer.answerText}\\nاطمینان: ${(resultAnswer.confidence * 100).toInt()}٪\\n${resultAnswer.explanation}"
+                                }
+                            )
+                        ContextCompat.startForegroundService(context, overlayIntent)
+                    } else {
+                        status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
                     }
                 }
             } catch (error: Exception) {
                 status = error.message ?: "در پردازش تصویر خطایی رخ داد."
             } finally {
+                bitmap?.recycle()
+                runCatching { java.io.File(path).delete() }
                 busy = false
             }
         }
