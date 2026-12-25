@@ -228,6 +228,7 @@ private fun StudioScreen(onBack: () -> Unit) {
 
                 val cachedAnswer = history.findAnswer(normalizedText)
                 if (cachedAnswer != null) {
+                    lastSubmittedText = normalizedText
                     answer = cachedAnswer
                     status = "پاسخ از حافظه محلی پیدا شد."
                     if (Settings.canDrawOverlays(context)) {
