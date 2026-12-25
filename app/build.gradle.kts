@@ -14,7 +14,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
-    buildConfigField("String", "QUIZAI_API_URL", "\"${providers.gradleProperty("QUIZAI_API_URL").orNull ?: ""}\"")
+    buildConfigField("String", "QUIZAI_API_URL", "\"${providers.gradleProperty("QUIZAI_API_URL").orNull ?: "https://quizai-analysis.mrshahraki021.workers.dev"}\"")
     }
 
     buildFeatures {
