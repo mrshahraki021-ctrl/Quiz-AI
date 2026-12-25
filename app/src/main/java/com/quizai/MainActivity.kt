@@ -105,7 +105,7 @@ private fun QuizAiApp() {
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Color(0xFF1D3C31), Ink))).padding(padding)) {
             AnimatedContent(if (studio) "studio" else tab.toString(), label = "navigation") { page ->
                 when (page) {
                     "studio" -> StudioScreen(onBack = { studio = false })
@@ -148,7 +148,7 @@ private fun HomeScreen(onStart: () -> Unit) {
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = Cyan, modifier = Modifier.scale(pulse).size(28.dp))
+                    Icon(Icons.Rounded.SportsSoccer, null, tint = Cyan, modifier = Modifier.scale(pulse).size(28.dp))
                     Spacer(Modifier.width(9.dp))
                     Text("همراه هوشمند بازی", color = Cyan, fontWeight = FontWeight.Bold)
                 }
@@ -501,7 +501,7 @@ private fun SettingsScreen() {
 @Composable
 private fun BrandMark(modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Melon, Color(0xFFE98B66), Leaf))).border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.AutoAwesome, contentDescription = "QuizAI", tint = White, modifier = Modifier.size(29.dp))
+        Icon(Icons.Rounded.SportsSoccer, contentDescription = "QuizAI", tint = White, modifier = Modifier.size(31.dp))
         Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(Cyan))
     }
 }
