@@ -18,6 +18,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import androidx.core.content.ContextCompat
+import com.quizai.capture.ScreenCaptureService
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -25,6 +27,7 @@ class AnswerOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var overlayRoot: LinearLayout? = null
     private var answerView: TextView? = null
+    private var captureButton: Button? = null
     private var highlightView: View? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -50,6 +53,7 @@ class AnswerOverlayService : Service() {
 
         val text = intent?.getStringExtra(EXTRA_ANSWER) ?: "QuizAI آماده تحلیل است"
         if (answerView == null) showOverlay(text) else answerView?.text = text
+        captureButton?.apply { isEnabled = true; this.text = "تشخیص و پاسخ" }
         showAnswerHighlight(
             intent?.getIntExtra(EXTRA_BOUNDS_LEFT, -1) ?: -1,
             intent?.getIntExtra(EXTRA_BOUNDS_TOP, -1) ?: -1,
@@ -101,6 +105,31 @@ class AnswerOverlayService : Service() {
             maxWidth = 900
         }
         root.addView(answerView)
+
+        captureButton = Button(this).apply {
+            text = "تشخیص و پاسخ"
+            textSize = 15f
+            setTextColor(Color.rgb(20, 42, 37))
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(244, 127, 103))
+                cornerRadius = 20f
+            }
+            setOnClickListener {
+                isEnabled = false
+                text = "در حال دریافت سؤال…"
+                answerView?.text = "در حال گرفتن تصویر و تشخیص متن سؤال…"
+                try {
+                    startService(Intent(this@AnswerOverlayService, ScreenCaptureService::class.java)
+                        .setAction(ScreenCaptureService.ACTION_CAPTURE_NOW))
+                } catch (error: Exception) {
+                    isEnabled = true
+                    text = "تلاش دوباره"
+                    answerView?.text = error.message ?: "شروع دریافت تصویر ناموفق بود."
+                }
+            }
+        }
+        root.addView(captureButton, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 10 })
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -204,6 +233,7 @@ class AnswerOverlayService : Service() {
         overlayRoot?.let { runCatching { windowManager?.removeView(it) } }
         overlayRoot = null
         answerView = null
+        captureButton = null
         windowManager = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
