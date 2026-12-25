@@ -144,7 +144,7 @@ private fun QuizAiApp() {
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = White,
                             selectedTextColor = Violet,
-                            indicatorColor = Violet.copy(alpha = 0.22),
+                            indicatorColor = Violet.copy(alpha = 0.22f),
                             unselectedIconColor = Muted,
                             unselectedTextColor = Muted
                         )
@@ -231,8 +231,7 @@ private fun HomeScreen(onStart: () -> Unit) {
                     Text("هوشمندتر بازی کن", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(18.dp))
-                Text("هر سؤال، یک قدم
-به پاسخ درست نزدیک‌تر", color = White, fontSize = 27.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
+                Text("هر سؤال، یک قدم\nبه پاسخ درست نزدیک‌تر", color = White, fontSize = 27.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(10.dp))
                 Text("QuizAI برای همراهی در مسابقه‌های دانشی طراحی شده؛ سریع، ساده و متمرکز.", color = Color(0xFFD0D5E8), fontSize = 13.sp, lineHeight = 23.sp)
                 Spacer(Modifier.height(22.dp))
