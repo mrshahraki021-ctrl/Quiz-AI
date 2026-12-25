@@ -457,8 +457,31 @@ private fun HistoryScreen() {
 @Composable
 private fun SettingsScreen() {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().padding(22.dp)) {
+    val majorPrefs = remember { context.getSharedPreferences("major_accessibility", Context.MODE_PRIVATE) }
+    var majorText by remember { mutableStateOf(majorPrefs.getString("last_text", "").orEmpty()) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
         Text("تنظیمات", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
+        FeatureCard(Icons.Rounded.TextFields, "آزمایش خواندن مستقیم متن Major", "فقط متن قابل مشاهده Football Quiz خوانده می‌شود؛ هیچ گزینه‌ای لمس یا انتخاب نمی‌شود.", Cyan)
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }, modifier = Modifier.fillMaxWidth()) { Text("بازکردن تنظیمات دسترس‌پذیری اندروید") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = {
+            majorText = majorPrefs.getString("last_text", "").orEmpty()
+        }, modifier = Modifier.fillMaxWidth()) { Text("بررسی متن دریافت‌شده از بازی") }
+        if (majorText.isBlank()) {
+            Text("هنوز متنی از بازی دریافت نشده است. سرویس QuizAI را در تنظیمات دسترس‌پذیری فعال کن، وارد بخش Major شو و دوباره اینجا متن را بررسی کن.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+        } else {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("متن خوانده‌شده از بازی", color = Cyan, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(majorText, color = White, fontSize = 12.sp, lineHeight = 19.sp)
+                }
+            }
+        }
         Spacer(Modifier.height(18.dp))
         FeatureCard(Icons.Rounded.Security, "مجوز پنل شناور", "برای نمایش پاسخ روی برنامه‌های دیگر", Violet)
         Spacer(Modifier.height(10.dp))
