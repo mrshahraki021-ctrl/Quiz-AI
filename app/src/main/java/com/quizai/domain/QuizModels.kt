@@ -33,5 +33,6 @@ data class QuizAnswer(
     val confidence: Double,
     val optionBounds: QuizOptionBounds? = null,
     val requestDurationMs: Long = 0L,
-    val serverProcessingMs: Long = 0L
+    val serverProcessingMs: Long = 0L,
+    val fromCache: Boolean = false
 )
