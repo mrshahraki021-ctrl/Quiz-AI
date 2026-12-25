@@ -5,14 +5,65 @@ const corsHeaders = {
   "Content-Type": "application/json; charset=utf-8"
 };
 
+function normalize(value: unknown): string {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/ +/g, " ").trim();
+}
+
+async function makeCacheKey(origin: string, question: string, options: Array<{label:string;text:string}>): Promise<Request> {
+  const canonical = JSON.stringify({
+    question: normalize(question),
+    options: options.map((option) => ({ label: normalize(option.label), text: normalize(option.text) }))
+  });
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  const hash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return new Request(new URL(`/__quizai-cache/${hash}`, origin).toString(), { method: "GET" });
+}
+
+async function requestModel(model: string, apiKey: string, prompt: string, timeoutMs: number) {
+  const controller = new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const operation = (async () => {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 128 }
+        })
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  })();
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      reject(new Error("MODEL_TIMEOUT"));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([operation, timeout]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
-    if (request.method === "GET" && path === "/health") {
-      return Response.json({ service: "QuizAI", status: "online", configured: Boolean(env.GEMINI_API_KEY) }, { headers: corsHeaders });
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return Response.json({
+        service: "QuizAI",
+        status: "online",
+        configured: Boolean(env.GEMINI_API_KEY),
+        cache: "edge"
+      }, { headers: corsHeaders });
     }
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-    if (request.method !== "POST" || path !== "/") {
+    if (request.method !== "POST" || url.pathname !== "/") {
       return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
     }
     if (!env.GEMINI_API_KEY) {
@@ -43,6 +94,15 @@ export default {
           : null
       })).filter((item) => item.label && item.text);
 
+      // Exact normalized question + ordered choices prevent stale or mismatched answers.
+      const cacheKey = await makeCacheKey(url.origin, question || rawText, safeOptions);
+      const cache = caches.default;
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const cachedAnswer = await cached.json();
+        return Response.json({ ...cachedAnswer, cacheHit: true, serverProcessingMs: 0 }, { headers: corsHeaders });
+      }
+
       const prompt = [
         "Solve this English multiple-choice football quiz accurately and concisely.",
         "Choose one supplied option. Return its exact label. Never invent an option.",
@@ -55,34 +115,37 @@ export default {
 
       const aiStartedAt = Date.now();
       const primaryModel = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-      const modelsToTry = [primaryModel];
-      if (primaryModel !== "gemini-3.8-flash") modelsToTry.push("gemini-3.8-flash");
-      let upstream;
-      let data;
+      const fallbackModel = env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash";
+      let result: any;
       let usedModel = primaryModel;
-      for (const model of modelsToTry) {
-        usedModel = model;
-        upstream = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 128 }
-            })
-          }
-        );
-        data = await upstream.json().catch(() => ({}));
-        if (upstream.ok) break;
-        if (![429, 500, 502, 503, 504].includes(upstream.status) || model === modelsToTry[modelsToTry.length - 1]) {
-          return Response.json({ error: "AI provider request failed", providerStatus: upstream.status, model }, { status: 502, headers: corsHeaders });
+      let fallbackReason = "";
+
+      try {
+        result = await requestModel(primaryModel, env.GEMINI_API_KEY, prompt, 3500);
+        if (!result.response.ok && [429, 500, 502, 503, 504].includes(result.response.status)) {
+          fallbackReason = `primary_http_${result.response.status}`;
+          throw new Error("PRIMARY_RETRYABLE");
+        }
+        if (!result.response.ok) {
+          return Response.json({ error: "AI provider request failed", providerStatus: result.response.status, model: primaryModel }, { status: 502, headers: corsHeaders });
+        }
+      } catch (error) {
+        fallbackReason = fallbackReason || (String(error).includes("MODEL_TIMEOUT") ? "primary_timeout" : "primary_unavailable");
+        if (fallbackModel === primaryModel) {
+          return Response.json({ error: "Primary AI model timed out or is unavailable", model: primaryModel }, { status: 504, headers: corsHeaders });
+        }
+        usedModel = fallbackModel;
+        try {
+          result = await requestModel(fallbackModel, env.GEMINI_API_KEY, prompt, 7000);
+        } catch {
+          return Response.json({ error: "Both AI models timed out or are unavailable", primaryModel, fallbackModel }, { status: 504, headers: corsHeaders });
+        }
+        if (!result.response.ok) {
+          return Response.json({ error: "Fallback AI provider request failed", providerStatus: result.response.status, model: fallbackModel }, { status: 502, headers: corsHeaders });
         }
       }
-      if (!upstream?.ok) {
-        return Response.json({ error: "AI provider is temporarily unavailable", providerStatus: upstream?.status || 503, model: usedModel }, { status: 502, headers: corsHeaders });
-      }
-      const raw = data?.candidates?.[0]?.content?.parts?.find((part) => typeof part.text === "string")?.text;
+
+      const raw = result.data?.candidates?.[0]?.content?.parts?.find((part) => typeof part.text === "string")?.text;
       if (typeof raw !== "string") {
         return Response.json({ error: "AI provider returned no answer" }, { status: 502, headers: corsHeaders });
       }
@@ -97,14 +160,30 @@ export default {
       const finalLabel = normalizedLabel === "UNKNOWN" || validLabels.size === 0 || validLabels.has(normalizedLabel)
         ? optionLabel : "UNKNOWN";
       const selectedOption = safeOptions.find((option) => option.label.toUpperCase() === finalLabel.toUpperCase());
-      return Response.json({
+      const responseBody = {
         optionLabel: finalLabel,
         answerText: String(answer.answerText || "").slice(0, 500),
         explanation: String(answer.explanation || "").slice(0, 700),
         confidence: finalLabel === "UNKNOWN" ? Math.min(0.34, Math.max(0, confidence)) : Math.max(0, Math.min(1, confidence)),
         optionBounds: finalLabel === "UNKNOWN" ? null : selectedOption?.bounds || null,
-        serverProcessingMs: Date.now() - aiStartedAt
-      }, { headers: corsHeaders });
+        serverProcessingMs: Date.now() - aiStartedAt,
+        modelUsed: usedModel,
+        fallbackReason,
+        cacheHit: false
+      };
+
+      // Cache only confident, validated answers. Cache API is local to the serving Cloudflare data center.
+      if (finalLabel !== "UNKNOWN" && responseBody.confidence >= 0.65 && selectedOption) {
+        const cacheResponse = new Response(JSON.stringify(responseBody), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=21600"
+          }
+        });
+        await cache.put(cacheKey, cacheResponse);
+      }
+      return Response.json(responseBody, { headers: corsHeaders });
     } catch {
       return Response.json({ error: "Invalid request or response" }, { status: 400, headers: corsHeaders });
     }
