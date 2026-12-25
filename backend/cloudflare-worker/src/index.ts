@@ -9,14 +9,14 @@ function normalize(value: unknown): string {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/ +/g, " ").trim();
 }
 
-async function makeCacheKey(origin: string, question: string, options: Array<{label:string;text:string}>): Promise<Request> {
+async function makeCacheKey(question: string, options: Array<{label:string;text:string}>): Promise<string> {
   const canonical = JSON.stringify({
     question: normalize(question),
     options: options.map((option) => ({ label: normalize(option.label), text: normalize(option.text) }))
   });
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
   const hash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  return new Request(new URL(`/__quizai-cache/${hash}`, origin).toString(), { method: "GET" });
+  return `quiz:v1:${hash}`;
 }
 
 async function requestModel(model: string, apiKey: string, prompt: string, timeoutMs: number) {
@@ -95,11 +95,14 @@ export default {
       })).filter((item) => item.label && item.text);
 
       // Exact normalized question + ordered choices prevent stale or mismatched answers.
-      const cacheKey = await makeCacheKey(url.origin, question || rawText, safeOptions);
-      const cache = caches.default;
-      const cached = await cache.match(cacheKey);
-      if (cached) {
-        const cachedAnswer = await cached.json();
+      const cacheKey = await makeCacheKey(question || rawText, safeOptions);
+      let cachedAnswer: any = null;
+      try {
+        cachedAnswer = await env.QUIZAI_CACHE.get(cacheKey, { type: "json", cacheTtl: 300 });
+      } catch {
+        // Cache outages must never block a fresh AI answer.
+      }
+      if (cachedAnswer) {
         const currentOption = safeOptions.find((option) => option.label.toUpperCase() === String(cachedAnswer.optionLabel || "").toUpperCase());
         return Response.json({
           ...cachedAnswer,
@@ -178,16 +181,13 @@ export default {
         cacheHit: false
       };
 
-      // Cache only confident, validated answers. Cache API is local to the serving Cloudflare data center.
+      // Cache only confident, validated answers; KV replicates the reusable answer across Cloudflare locations.
       if (finalLabel !== "UNKNOWN" && responseBody.confidence >= 0.65 && selectedOption) {
-        const cacheResponse = new Response(JSON.stringify(responseBody), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=21600"
-          }
-        });
-        await cache.put(cacheKey, cacheResponse);
+        try {
+          await env.QUIZAI_CACHE.put(cacheKey, JSON.stringify(responseBody), { expirationTtl: 21600 });
+        } catch {
+          // A cache write failure must not discard the answer already produced.
+        }
       }
       return Response.json(responseBody, { headers: corsHeaders });
     } catch {
