@@ -138,12 +138,14 @@ class ScreenCaptureService : Service() {
         try {
             val paddedWidth = width + (plane.rowStride - plane.pixelStride * width) / plane.pixelStride
             val padded = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)
-            padded.copyPixelsFromBuffer(plane.buffer.apply { rewind() })
+            val pixelBuffer = plane.buffer.duplicate().apply { position(0) }
+            padded.copyPixelsFromBuffer(pixelBuffer)
             val bitmap = Bitmap.createBitmap(padded, 0, 0, width, height)
             padded.recycle()
-            val file = File(cacheDir, "quizai-frame-${System.currentTimeMillis()}.jpg")
+            // PNG keeps small English characters and punctuation sharp for the on-device OCR.
+            val file = File(cacheDir, "quizai-frame-${System.currentTimeMillis()}.png")
             FileOutputStream(file).use { output ->
-                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 72, output)) { "ذخیره تصویر صفحه ناموفق بود." }
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "ذخیره تصویر صفحه ناموفق بود." }
             }
             bitmap.recycle()
             sendBroadcast(Intent(ACTION_CAPTURE_READY).setPackage(packageName).putExtra(EXTRA_FILE_PATH, file.absolutePath))
