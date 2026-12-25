@@ -45,7 +45,7 @@ export default {
       const parts = [{ text: instructions }];
       if (image) parts.push({ inlineData: { mimeType, data: image } });
 
-      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+      const model = env.GEMINI_MODEL || "gemini-3.8-flash";
       const upstream = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
         {
