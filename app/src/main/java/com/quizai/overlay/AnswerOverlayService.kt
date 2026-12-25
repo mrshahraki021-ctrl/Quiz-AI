@@ -25,7 +25,7 @@ class AnswerOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var overlayRoot: LinearLayout? = null
     private var answerView: TextView? = null
-    private var layoutParams: WindowManager.LayoutParams? = null
+    private var highlightView: View? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,11 +49,13 @@ class AnswerOverlayService : Service() {
         }
 
         val text = intent?.getStringExtra(EXTRA_ANSWER) ?: "QuizAI آماده تحلیل است"
-        if (answerView != null) {
-            answerView?.text = text
-            return START_NOT_STICKY
-        }
-        showOverlay(text)
+        if (answerView == null) showOverlay(text) else answerView?.text = text
+        showAnswerHighlight(
+            intent?.getIntExtra(EXTRA_BOUNDS_LEFT, -1) ?: -1,
+            intent?.getIntExtra(EXTRA_BOUNDS_TOP, -1) ?: -1,
+            intent?.getIntExtra(EXTRA_BOUNDS_RIGHT, -1) ?: -1,
+            intent?.getIntExtra(EXTRA_BOUNDS_BOTTOM, -1) ?: -1
+        )
         return START_NOT_STICKY
     }
 
@@ -101,17 +103,13 @@ class AnswerOverlayService : Service() {
         root.addView(answerView)
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = 0
             y = 110
             width = (resources.displayMetrics.widthPixels * 0.88f).toInt()
         }
@@ -143,7 +141,53 @@ class AnswerOverlayService : Service() {
 
         windowManager?.addView(root, params)
         overlayRoot = root
-        layoutParams = params
+    }
+
+    private fun showAnswerHighlight(left: Int, top: Int, right: Int, bottom: Int) {
+        removeHighlight()
+        if (left !in 0..999 || top !in 0..999 || right !in 1..1000 || bottom !in 1..1000 ||
+            right <= left || bottom <= top
+        ) return
+
+        val metrics = resources.displayMetrics
+        val x = (metrics.widthPixels * left / 1000f).toInt()
+        val y = (metrics.heightPixels * top / 1000f).toInt()
+        val width = (metrics.widthPixels * (right - left) / 1000f).toInt().coerceAtLeast(24)
+        val height = (metrics.heightPixels * (bottom - top) / 1000f).toInt().coerceAtLeast(24)
+        val outline = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = 18f
+                setStroke(6, Color.rgb(45, 235, 130))
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            width,
+            height,
+            overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.LEFT
+            this.x = x
+            this.y = y
+        }
+        runCatching {
+            windowManager?.addView(outline, params)
+            highlightView = outline
+        }
+    }
+
+    private fun overlayType(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else WindowManager.LayoutParams.TYPE_PHONE
+
+    private fun removeHighlight() {
+        highlightView?.let { runCatching { windowManager?.removeView(it) } }
+        highlightView = null
     }
 
     private fun createNotificationChannel() {
@@ -156,10 +200,10 @@ class AnswerOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        removeHighlight()
         overlayRoot?.let { runCatching { windowManager?.removeView(it) } }
         overlayRoot = null
         answerView = null
-        layoutParams = null
         windowManager = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
@@ -167,6 +211,10 @@ class AnswerOverlayService : Service() {
 
     companion object {
         const val EXTRA_ANSWER = "com.quizai.overlay.ANSWER"
+        const val EXTRA_BOUNDS_LEFT = "com.quizai.overlay.BOUNDS_LEFT"
+        const val EXTRA_BOUNDS_TOP = "com.quizai.overlay.BOUNDS_TOP"
+        const val EXTRA_BOUNDS_RIGHT = "com.quizai.overlay.BOUNDS_RIGHT"
+        const val EXTRA_BOUNDS_BOTTOM = "com.quizai.overlay.BOUNDS_BOTTOM"
         private const val CHANNEL_ID = "quizai_overlay"
         private const val NOTIFICATION_ID = 4103
     }
