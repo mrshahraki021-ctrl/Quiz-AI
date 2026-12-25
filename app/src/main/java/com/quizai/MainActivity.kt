@@ -215,6 +215,13 @@ private fun StudioScreen(onBack: () -> Unit) {
                 val question = runCatching { recognizer.recognize(bitmap!!) }
                     .getOrElse { QuizQuestion("", emptyList(), "") }
                 recognized = question
+                val normalizedText = question.rawText.lowercase().replace(Regex("\\s+"), " ").trim()
+                if (normalizedText.isBlank()) error("متن انگلیسی سؤال تشخیص داده نشد؛ صفحه را واضح‌تر نمایش بده.")
+                if (normalizedText == lastSubmittedText) {
+                    status = "این سؤال قبلاً بررسی شده؛ منتظر سؤال جدید هستم."
+                    return@launch
+                }
+                if (question.options.size < 2) error("گزینه‌های سؤال به‌طور کامل تشخیص داده نشدند؛ کمی صبر کن تا متن واضح شود.")
 
                 if (BuildConfig.QUIZAI_API_URL.isBlank()) {
                     val message = "تصویر دریافت شد، اما نشانی سرویس هوش مصنوعی تنظیم نشده است."
@@ -225,11 +232,12 @@ private fun StudioScreen(onBack: () -> Unit) {
                         ContextCompat.startForegroundService(context, overlayMessage)
                     }
                 } else {
-                    status = "در حال ارسال امن تصویر برای خواندن سؤال فارسی و گزینه‌ها…"
+                    status = "متن سؤال تشخیص داده شد؛ در حال دریافت پاسخ سریع…"
                     val result = withContext(Dispatchers.IO) {
-                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question, bitmap!!)
+                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question)
                     }
                     val resultAnswer = result.getOrThrow()
+                    lastSubmittedText = normalizedText
                     answer = resultAnswer
                     history.add(question.question.ifBlank { question.rawText }, resultAnswer.answerText, resultAnswer.optionLabel)
                     status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
@@ -355,7 +363,7 @@ private fun StudioScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 Text("پایش هوشمند و پیوسته", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("پس از یک بار تأیید مجوز، تغییر صفحه بررسی می‌شود و فقط هنگام تغییر سؤال تصویر برای هوش مصنوعی ارسال خواهد شد.", color = Color(0xFFC5CBE0), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                Text("پس از یک بار تأیید مجوز، تغییر صفحه بررسی می‌شود؛ OCR روی گوشی انجام می‌شود و فقط متن سؤال به هوش مصنوعی می‌رود.", color = Color(0xFFC5CBE0), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = {
