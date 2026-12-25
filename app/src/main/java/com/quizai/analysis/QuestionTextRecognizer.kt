@@ -37,19 +37,45 @@ class QuestionTextRecognizer {
             (cropBottom - cropTop).coerceAtLeast(1))
         try {
             val first = parse(awaitRecognition(quizFrame), quizFrame.width, quizFrame.height)
-            if (first.rawText.length >= 24 && first.options.size >= 2) return first
+            if (first.rawText.length >= 24 && first.options.size >= 2) return mapBoundsToFullScreen(first, bitmap.width, bitmap.height, cropLeft, cropTop, quizFrame.width, quizFrame.height)
             val enhanced = enhanceForOcr(quizFrame)
             return try {
                 val second = parse(awaitRecognition(enhanced), enhanced.width, enhanced.height)
                 val firstScore = first.rawText.length + first.options.size * 90
                 val secondScore = second.rawText.length + second.options.size * 90
-                if (secondScore > firstScore) second else first
+                mapBoundsToFullScreen(if (secondScore > firstScore) second else first, bitmap.width, bitmap.height, cropLeft, cropTop, quizFrame.width, quizFrame.height)
             } finally {
                 enhanced.recycle()
             }
         } finally {
             quizFrame.recycle()
         }
+    }
+
+    /** Converts bounds measured inside the OCR crop into normalized full-screen coordinates. */
+    private fun mapBoundsToFullScreen(
+        question: QuizQuestion,
+        screenWidth: Int,
+        screenHeight: Int,
+        cropLeft: Int,
+        cropTop: Int,
+        cropWidth: Int,
+        cropHeight: Int
+    ): QuizQuestion {
+        val mapped = question.options.map { option ->
+            val bounds = option.bounds ?: return@map option
+            val leftPx = cropLeft + bounds.left * cropWidth / 1000f
+            val topPx = cropTop + bounds.top * cropHeight / 1000f
+            val rightPx = cropLeft + bounds.right * cropWidth / 1000f
+            val bottomPx = cropTop + bounds.bottom * cropHeight / 1000f
+            option.copy(bounds = QuizOptionBounds(
+                left = (leftPx * 1000f / screenWidth).toInt().coerceIn(0, 999),
+                top = (topPx * 1000f / screenHeight).toInt().coerceIn(0, 999),
+                right = (rightPx * 1000f / screenWidth).toInt().coerceIn(1, 1000),
+                bottom = (bottomPx * 1000f / screenHeight).toInt().coerceIn(1, 1000)
+            ))
+        }
+        return question.copy(options = mapped)
     }
 
     private suspend fun awaitRecognition(bitmap: Bitmap): List<OcrLine> =
