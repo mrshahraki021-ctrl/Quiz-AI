@@ -131,6 +131,8 @@ private fun QuizAiApp() {
 
 @Composable
 private fun HomeScreen(onStart: () -> Unit) {
+    val context = LocalContext.current
+    val latestAnswer = remember { QuizHistoryStore(context).latestEntry() }
     val transition = rememberInfiniteTransition(label = "hero-pulse")
     val pulse by transition.animateFloat(
         0.96f, 1.04f,
@@ -195,6 +197,37 @@ private fun HomeScreen(onStart: () -> Unit) {
                     Text("ورود به دستیار", fontWeight = FontWeight.Black, fontSize = 15.sp)
                     Spacer(Modifier.width(5.dp))
                     Icon(Icons.Rounded.ArrowBack, null, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+        latestAnswer?.let { latest ->
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel)
+                    .border(1.dp, Lime.copy(alpha = .16f), RoundedCornerShape(22.dp)).padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.History, null, tint = Lime, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("آخرین پاسخ", color = White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text(if (latest.optBoolean("fromCache")) "حافظه محلی" else "AI", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    latest.optString("answer").ifBlank { "گزینه ${latest.optString("option")}" },
+                    color = Lime, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "گزینه ${latest.optString("option")}  •  اطمینان ${(latest.optDouble("confidence", 0.0) * 100).toInt()}٪",
+                    color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TimingChip(Modifier.weight(1f), "متن", latest.optLong("ocrMs"))
+                    TimingChip(Modifier.weight(1f), "شبکه", latest.optLong("networkMs"))
+                    TimingChip(Modifier.weight(1f), "سرور", latest.optLong("serverMs"))
+                    TimingChip(Modifier.weight(1f), "کل", latest.optLong("totalMs"))
                 }
             }
         }
@@ -291,23 +324,22 @@ private fun StudioScreen(onBack: () -> Unit) {
                 if (normalizedText.isBlank()) error("متن انگلیسی سؤال تشخیص داده نشد؛ صفحه را واضح‌تر نمایش بده.")
                 if (question.options.size < 2) error("گزینه‌های سؤال به‌طور کامل تشخیص داده نشدند؛ کمی صبر کن تا متن واضح شود.")
 
-                if (BuildConfig.QUIZAI_API_URL.isBlank()) {
-                    val message = "تصویر دریافت شد، اما نشانی سرویس هوش مصنوعی تنظیم نشده است."
-                    status = message
-                    if (Settings.canDrawOverlays(context)) {
-                        val overlayMessage = Intent(context, AnswerOverlayService::class.java)
-                            .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
-                        ContextCompat.startForegroundService(context, overlayMessage)
-                    }
+                val cachedAnswer = withContext(Dispatchers.IO) { history.findAnswer(question) }
+                val resultAnswer = if (cachedAnswer != null) {
+                    status = "سؤال تکراری شناسایی شد؛ پاسخ از حافظه گوشی آماده شد."
+                    cachedAnswer
                 } else {
+                    if (BuildConfig.QUIZAI_API_URL.isBlank()) error("نشانی سرویس هوش مصنوعی تنظیم نشده است.")
                     status = "متن سؤال تشخیص داده شد؛ در حال دریافت پاسخ سریع…"
-                    val result = withContext(Dispatchers.IO) {
-                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question)
+                    withContext(Dispatchers.IO) {
+                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question).getOrThrow()
                     }
-                    val resultAnswer = result.getOrThrow()
-                    totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
-                    answer = resultAnswer
-                    history.add(question.rawText, resultAnswer.answerText, resultAnswer.optionLabel)
+                }
+                totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
+                val networkDurationMs = if (resultAnswer.fromCache) 0L
+                    else (resultAnswer.requestDurationMs - resultAnswer.serverProcessingMs).coerceAtLeast(0L)
+                answer = resultAnswer
+                history.add(question, resultAnswer, ocrDurationMs, networkDurationMs, totalDurationMs)
                     status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
                         "تصویر تحلیل شد، اما سؤال یا گزینه‌ها برای پاسخ مطمئن کافی نبودند."
                     } else {
@@ -320,6 +352,10 @@ private fun StudioScreen(onBack: () -> Unit) {
                                 if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) "پاسخ نامشخص"
                                 else resultAnswer.answerText.ifBlank { resultAnswer.optionLabel }
                             )
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, resultAnswer.optionBounds?.left ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, resultAnswer.optionBounds?.top ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, resultAnswer.optionBounds?.right ?: -1)
+                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, resultAnswer.optionBounds?.bottom ?: -1)
                         ContextCompat.startForegroundService(context, overlayIntent)
                     } else {
                         status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
