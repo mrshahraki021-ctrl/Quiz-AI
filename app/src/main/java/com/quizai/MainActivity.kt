@@ -190,14 +190,21 @@ private fun StudioScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("برای دریافت یک تصویر از صفحه، دکمه زیر را بزن.") }
     var busy by remember { mutableStateOf(false) }
+    var monitoring by remember { mutableStateOf(false) }
+    var pendingCapturePath by remember { mutableStateOf<String?>(null) }
     var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
     var answer by remember { mutableStateOf<QuizAnswer?>(null) }
     val recognizer = remember { QuestionTextRecognizer() }
     val history = remember { QuizHistoryStore(context) }
 
     fun processCapture(path: String) {
+        if (busy) {
+            pendingCapturePath?.let { runCatching { java.io.File(it).delete() } }
+            pendingCapturePath = path
+            return
+        }
+        busy = true
         scope.launch {
-            busy = true
             answer = null
             status = "تصویر دریافت شد؛ در حال آماده‌سازی تحلیل…"
             var bitmap: android.graphics.Bitmap? = null
@@ -264,6 +271,9 @@ private fun StudioScreen(onBack: () -> Unit) {
                 bitmap?.recycle()
                 runCatching { java.io.File(path).delete() }
                 busy = false
+                val nextPath = pendingCapturePath
+                pendingCapturePath = null
+                if (nextPath != null && monitoring) processCapture(nextPath)
             }
         }
     }
@@ -279,7 +289,8 @@ private fun StudioScreen(onBack: () -> Unit) {
                 ContextCompat.startForegroundService(context, overlayLoading)
             }
             ContextCompat.startForegroundService(context, service)
-            status = "در حال دریافت تصویر از صفحه…"
+            monitoring = true
+            status = "پایش خودکار فعال شد؛ با تغییر سؤال، تحلیل جدید انجام می‌شود."
         } else {
             busy = false
             status = "مجوز ضبط صفحه داده نشد."
@@ -293,6 +304,14 @@ private fun StudioScreen(onBack: () -> Unit) {
                     ScreenCaptureService.ACTION_CAPTURE_READY -> {
                         val path = intent.getStringExtra(ScreenCaptureService.EXTRA_FILE_PATH)
                         if (!path.isNullOrBlank()) processCapture(path)
+                    }
+                    ScreenCaptureService.ACTION_CAPTURE_STATUS -> {
+                        status = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "پایش خودکار فعال است."
+                        monitoring = true
+                    }
+                    ScreenCaptureService.ACTION_CAPTURE_STOPPED -> {
+                        monitoring = false
+                        status = "پایش خودکار متوقف شد."
                     }
                     ScreenCaptureService.ACTION_CAPTURE_FAILED -> {
                         val message = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "دریافت تصویر ناموفق بود."
@@ -310,6 +329,8 @@ private fun StudioScreen(onBack: () -> Unit) {
         val filter = IntentFilter().apply {
             addAction(ScreenCaptureService.ACTION_CAPTURE_READY)
             addAction(ScreenCaptureService.ACTION_CAPTURE_FAILED)
+            addAction(ScreenCaptureService.ACTION_CAPTURE_STATUS)
+            addAction(ScreenCaptureService.ACTION_CAPTURE_STOPPED)
         }
         if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else { @Suppress("DEPRECATION") context.registerReceiver(receiver, filter) }
@@ -325,15 +346,15 @@ private fun StudioScreen(onBack: () -> Unit) {
             Text("بازگشت", color = Cyan, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("یک تصویر از سؤال و گزینه‌ها ثبت کن تا پردازش آغاز شود.", color = Muted, fontSize = 13.sp)
+        Text("یک بار شروع کن؛ QuizAI تا زمان توقف، تغییر سؤال‌ها را خودکار تشخیص می‌دهد.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF25204A), Color(0xFF17283A)))).padding(22.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 BrandMark(Modifier.size(72.dp))
                 Spacer(Modifier.height(14.dp))
-                Text("تحلیل یک‌مرحله‌ای صفحه", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("پایش هوشمند و پیوسته", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("با تأیید مجوز سیستم، فقط یک فریم ثبت می‌شود و ضبط مداوم انجام نمی‌گیرد.", color = Color(0xFFC5CBE0), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                Text("پس از یک بار تأیید مجوز، تغییر صفحه بررسی می‌شود و فقط هنگام تغییر سؤال تصویر برای هوش مصنوعی ارسال خواهد شد.", color = Color(0xFFC5CBE0), fontSize = 12.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = {
@@ -342,14 +363,30 @@ private fun StudioScreen(onBack: () -> Unit) {
                         val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                         captureLauncher.launch(manager.createScreenCaptureIntent())
                     },
-                    enabled = !busy,
+                    enabled = !busy && !monitoring,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(17.dp)
                 ) {
                     if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Rounded.CameraAlt, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (busy) "در حال پردازش…" else "اجازه ضبط و تحلیل", fontWeight = FontWeight.Bold)
+                    Text(if (busy) "در حال پردازش…" else if (monitoring) "پایش فعال است" else "شروع پایش خودکار", fontWeight = FontWeight.Bold)
+                }
+                if (monitoring) {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            context.startService(Intent(context, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_STOP))
+                            monitoring = false
+                            status = "درخواست توقف پایش ارسال شد."
+                        },
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        shape = RoundedCornerShape(17.dp)
+                    ) {
+                        Icon(Icons.Rounded.Stop, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("توقف پایش خودکار")
+                    }
                 }
             }
         }
