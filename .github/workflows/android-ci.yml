@@ -27,35 +27,8 @@ jobs:
           fetch-depth: 0
 
       - name: Extract RC3 source archive when present
-        shell: bash
-        run: |
-          if [ -f QuizAI-v0.7.0-rc3-source.zip ]; then
-            python3 - <<'PY'
-            from pathlib import Path, PurePosixPath
-            from zipfile import ZipFile
-            import shutil
-
-            archive = Path("QuizAI-v0.7.0-rc3-source.zip")
-            with ZipFile(archive) as zf:
-                entries = zf.infolist()
-                if not entries:
-                    raise SystemExit("RC3 source archive is empty")
-                for item in entries:
-                    path = PurePosixPath(item.filename)
-                    if path.is_absolute() or ".." in path.parts:
-                        raise SystemExit(f"Unsafe archive path: {item.filename}")
-                for item in entries:
-                    if item.is_dir():
-                        continue
-                    dest = Path(*PurePosixPath(item.filename).parts)
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    with zf.open(item) as src, dest.open("wb") as dst:
-                        shutil.copyfileobj(src, dst)
-            print(f"Extracted {len(entries)} RC3 archive entries.")
-          PY
-          else
-            echo "No RC3 archive; building checked-out source."
-          fi
+        if: hashFiles('QuizAI-v0.7.0-rc3-source.zip') != ''
+        run: python3 scripts/extract_rc3.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
