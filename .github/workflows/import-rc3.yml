@@ -1,0 +1,77 @@
+name: Import v0.7.0 RC3 source archive
+
+on:
+  push:
+    branches:
+      - feature/v0.7.0-rc3-validation
+    paths:
+      - QuizAI-v0.7.0-rc3-source.zip
+      - .github/workflows/import-rc3.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out validation branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/v0.7.0-rc3-validation
+          fetch-depth: 0
+
+      - name: Extract and validate source archive
+        id: extract
+        shell: bash
+        run: |
+          if [ ! -f QuizAI-v0.7.0-rc3-source.zip ]; then
+            echo "Archive already imported; nothing to do."
+            echo "has_archive=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("QuizAI-v0.7.0-rc3-source.zip")
+          target = Path(".")
+
+          with ZipFile(archive) as zf:
+              entries = zf.infolist()
+              if not entries:
+                  raise SystemExit("Archive is empty")
+              for item in entries:
+                  name = item.filename
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe archive path: {name}")
+                  if not name or name.startswith("/"):
+                      raise SystemExit(f"Invalid archive path: {name}")
+              for item in entries:
+                  if item.is_dir():
+                      continue
+                  dest = target.joinpath(*PurePosixPath(item.filename).parts)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(item) as src, dest.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+
+          print(f"Extracted {len(entries)} archive entries.")
+          PY
+          rm QuizAI-v0.7.0-rc3-source.zip
+          echo "has_archive=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit imported source to validation branch
+        if: steps.extract.outputs.has_archive == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Import QuizAI v0.7.0 RC3 source for validation"
+          git push origin HEAD:feature/v0.7.0-rc3-validation
