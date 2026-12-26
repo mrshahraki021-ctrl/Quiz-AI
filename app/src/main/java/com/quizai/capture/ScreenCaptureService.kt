@@ -35,8 +35,7 @@ class ScreenCaptureService : Service() {
     private var handler: Handler? = null
     private var projectionCallback: MediaProjection.Callback? = null
     private val stopped = AtomicBoolean(false)
-    private val captureRequested = AtomicBoolean(false)
-    private val requestInProgress = AtomicBoolean(false)
+    private val pendingRequest = java.util.concurrent.atomic.AtomicLong(0L)
     private var frameBusy = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -47,20 +46,20 @@ class ScreenCaptureService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_CAPTURE_COMPLETE) {
-            requestInProgress.set(false)
-            captureRequested.set(false)
-            return START_STICKY
+            pendingRequest.compareAndSet(intent.getLongExtra(EXTRA_REQUEST_ID, 0L), 0L)
+            return START_NOT_STICKY
         }
         if (intent?.action == ACTION_CAPTURE_NOW) {
             if (projection == null) {
                 sendFailure("ضبط صفحه فعال نیست؛ ابتدا دستیار را از داخل QuizAI شروع کن.")
-            } else if (requestInProgress.compareAndSet(false, true)) {
-                captureRequested.set(true)
+            } else {
+                pendingRequest.set(intent.getLongExtra(EXTRA_REQUEST_ID, 0L))
+                // Re-attaching the surface forces a fresh frame even on a static screen.
+                runCatching { virtualDisplay?.setSurface(null); virtualDisplay?.setSurface(imageReader?.surface) }
             }
-            // Ignore repeated taps until the current OCR + answer cycle completes.
-            return START_STICKY
+            return START_NOT_STICKY
         }
-        if (projection != null) return START_STICKY
+        if (projection != null) return START_NOT_STICKY
 
         createChannel()
         val stopIntent = PendingIntent.getService(
@@ -68,11 +67,11 @@ class ScreenCaptureService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("QuizAI — پایش خودکار فعال است")
+            .setContentTitle("QuizAI — دستیار آماده است")
             .setContentText("متن سؤال روی دستگاه تشخیص داده می‌شود.")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "توقف پایش", stopIntent).build())
+            .addAction(Notification.Action.Builder(null, "توقف", stopIntent).build())
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -91,7 +90,7 @@ class ScreenCaptureService : Service() {
             return START_NOT_STICKY
         }
         startContinuousCapture(resultCode, data)
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun startContinuousCapture(resultCode: Int, data: Intent) {
@@ -136,33 +135,41 @@ class ScreenCaptureService : Service() {
     }
 
     private fun inspectFrame(image: Image, width: Int, height: Int) {
-        if (frameBusy || !captureRequested.compareAndSet(true, false)) return
+        if (frameBusy) return
+        val requestId = pendingRequest.getAndSet(0L)
+        if (requestId == 0L) return
         frameBusy = true
+        var padded: Bitmap? = null
+        var cropped: Bitmap? = null
+        var file: File? = null
         try {
             val plane = image.planes[0]
             val paddedWidth = width + (plane.rowStride - plane.pixelStride * width) / plane.pixelStride
-            val padded = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)
-            val pixelBuffer = plane.buffer.duplicate().apply { position(0) }
-            padded.copyPixelsFromBuffer(pixelBuffer)
-            val bitmap = Bitmap.createBitmap(padded, 0, 0, width, height)
-            padded.recycle()
-            val file = File(cacheDir, "quizai-frame-${System.currentTimeMillis()}.png")
-            FileOutputStream(file).use { output ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "ذخیره تصویر صفحه ناموفق بود." }
+            val source = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888).also { padded = it }
+            source.copyPixelsFromBuffer(plane.buffer.duplicate().apply { position(0) })
+            // May return `source` itself when there is no row padding.
+            val output = Bitmap.createBitmap(source, 0, 0, width, height).also { cropped = it }
+            val target = File(cacheDir, "quizai-frame-$requestId.jpg").also { file = it }
+            FileOutputStream(target).use { stream ->
+                check(output.compress(Bitmap.CompressFormat.JPEG, 95, stream)) { "ذخیره تصویر صفحه ناموفق بود." }
             }
-            bitmap.recycle()
-            sendBroadcast(Intent(ACTION_CAPTURE_READY).setPackage(packageName).putExtra(EXTRA_FILE_PATH, file.absolutePath))
+            sendBroadcast(Intent(ACTION_CAPTURE_READY).setPackage(packageName)
+                .putExtra(EXTRA_FILE_PATH, target.absolutePath).putExtra(EXTRA_REQUEST_ID, requestId))
         } catch (error: Exception) {
+            file?.delete()
             sendFailure(error.message ?: "ثبت تصویر جدید ناموفق بود.")
-        } finally { frameBusy = false }
+        } finally {
+            cropped?.recycle()
+            if (padded !== cropped) padded?.recycle()
+            frameBusy = false
+        }
     }
 
     private fun sendStatus(message: String) {
         sendBroadcast(Intent(ACTION_CAPTURE_STATUS).setPackage(packageName).putExtra(EXTRA_ERROR_MESSAGE, message))
     }
     private fun sendFailure(message: String) {
-        captureRequested.set(false)
-        requestInProgress.set(false)
+        pendingRequest.set(0L)
         sendBroadcast(Intent(ACTION_CAPTURE_FAILED).setPackage(packageName).putExtra(EXTRA_ERROR_MESSAGE, message))
     }
 
@@ -174,7 +181,7 @@ class ScreenCaptureService : Service() {
         runCatching { projectionCallback?.let { active?.unregisterCallback(it) } }; projectionCallback = null
         if (stopProjection) runCatching { active?.stop() }
         handler?.removeCallbacksAndMessages(null); worker?.quitSafely()
-        worker = null; handler = null; captureRequested.set(false); requestInProgress.set(false)
+        worker = null; handler = null; pendingRequest.set(0L)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
         sendBroadcast(Intent(ACTION_CAPTURE_STOPPED).setPackage(packageName))
     }
@@ -195,6 +202,7 @@ class ScreenCaptureService : Service() {
         const val ACTION_STOP = "com.quizai.capture.STOP"
         const val ACTION_CAPTURE_NOW = "com.quizai.capture.CAPTURE_NOW"
         const val ACTION_CAPTURE_COMPLETE = "com.quizai.capture.COMPLETE"
+        const val EXTRA_REQUEST_ID = "requestId"
         const val EXTRA_FILE_PATH = "filePath"
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_RESULT_DATA = "resultData"

@@ -9,3 +9,12 @@ GEMINI_FALLBACK_MODEL = "gemini-3.8-flash"
 [[kv_namespaces]]
 binding = "QUIZAI_CACHE"
 id = "6ed625faad684e95a45fd2582ec9c8b0"
+
+# Needs Wrangler 4.36+. Per Cloudflare location and approximate.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60

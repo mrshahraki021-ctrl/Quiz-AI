@@ -13,9 +13,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.quizai.domain.QuizOption
 import com.quizai.domain.QuizOptionBounds
 import com.quizai.domain.QuizQuestion
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Extracts question and unlabelled answer cards from screen geometry.
@@ -32,24 +31,28 @@ class QuestionTextRecognizer {
         val cropTop = (bitmap.height * 0.22f).toInt()
         val cropRight = (bitmap.width * 0.90f).toInt()
         val cropBottom = (bitmap.height * 0.94f).toInt()
-        val quizFrame = Bitmap.createBitmap(bitmap, cropLeft, cropTop,
-            (cropRight - cropLeft).coerceAtLeast(1),
-            (cropBottom - cropTop).coerceAtLeast(1))
-        try {
-            val first = parse(awaitRecognition(quizFrame), quizFrame.width, quizFrame.height)
-            if (first.rawText.length >= 24 && first.options.size >= 2) return mapBoundsToFullScreen(first, bitmap.width, bitmap.height, cropLeft, cropTop, quizFrame.width, quizFrame.height)
-            val enhanced = enhanceForOcr(quizFrame)
-            return try {
-                val second = parse(awaitRecognition(enhanced), enhanced.width, enhanced.height)
-                val firstScore = first.rawText.length + first.options.size * 90
-                val secondScore = second.rawText.length + second.options.size * 90
-                mapBoundsToFullScreen(if (secondScore > firstScore) second else first, bitmap.width, bitmap.height, cropLeft, cropTop, quizFrame.width, quizFrame.height)
-            } finally {
-                enhanced.recycle()
-            }
-        } finally {
-            quizFrame.recycle()
+        val cropWidth = (cropRight - cropLeft).coerceAtLeast(1)
+        val cropHeight = (cropBottom - cropTop).coerceAtLeast(1)
+        // Always a separate object from `bitmap`, because awaitRecognition consumes it.
+        fun crop(): Bitmap {
+            val part = Bitmap.createBitmap(bitmap, cropLeft, cropTop, cropWidth, cropHeight)
+            return if (part !== bitmap) part else bitmap.copy(Bitmap.Config.ARGB_8888, false)
         }
+        fun toScreen(q: QuizQuestion) =
+            mapBoundsToFullScreen(q, bitmap.width, bitmap.height, cropLeft, cropTop, cropWidth, cropHeight)
+
+        val first = parse(awaitRecognition(crop()), cropWidth, cropHeight)
+        if (first.rawText.length >= 24 && first.options.size >= 2) return toScreen(first)
+
+        currentCoroutineContext().ensureActive()
+        val plain = crop()
+        val enhanced = try { enhanceForOcr(plain) } finally { plain.recycle() }
+        val width = enhanced.width
+        val height = enhanced.height
+        val second = parse(awaitRecognition(enhanced), width, height)
+        val firstScore = first.rawText.length + first.options.size * 90
+        val secondScore = second.rawText.length + second.options.size * 90
+        return toScreen(if (secondScore > firstScore) second else first)
     }
 
     /** Converts bounds measured inside the OCR crop into normalized full-screen coordinates. */
@@ -78,24 +81,21 @@ class QuestionTextRecognizer {
         return question.copy(options = mapped)
     }
 
+    /** Takes ownership of `bitmap` and recycles it when ML Kit has finished with it. */
     private suspend fun awaitRecognition(bitmap: Bitmap): List<OcrLine> =
-        suspendCancellableCoroutine { continuation ->
-            recognizer.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { result ->
-                    if (continuation.isActive) {
-                        val lines = result.textBlocks.flatMap { block ->
-                            block.lines.mapNotNull { line ->
-                                val box = line.boundingBox
-                                if (box == null || line.text.isBlank()) null
-                                else OcrLine(line.text.trim(), android.graphics.Rect(box))
-                            }
+        awaitConsuming(release = { bitmap.recycle() }) { done ->
+            recognizer.process(InputImage.fromBitmap(bitmap, 0)).addOnCompleteListener { task ->
+                done(runCatching {
+                    check(task.isSuccessful) { task.exception?.message ?: "OCR failed" }
+                    task.result.textBlocks.flatMap { block ->
+                        block.lines.mapNotNull { line ->
+                            val box = line.boundingBox
+                            if (box == null || line.text.isBlank()) null
+                            else OcrLine(line.text.trim(), android.graphics.Rect(box))
                         }
-                        continuation.resume(lines)
                     }
-                }
-                .addOnFailureListener { error ->
-                    if (continuation.isActive) continuation.resumeWithException(error)
-                }
+                })
+            }
         }
 
     private fun parse(lines: List<OcrLine>, width: Int, height: Int): QuizQuestion {
@@ -115,8 +115,19 @@ class QuestionTextRecognizer {
                 !line.text.matches(Regex("^\\d{1,3}$"))
         }
 
+        // A wrapped answer is one option, not two.
+        val merged = mutableListOf<OcrLine>()
+        for (line in candidates.sortedBy { it.box.top }) {
+            val i = merged.indexOfFirst {
+                line.box.top - it.box.bottom < line.box.height() * 0.6f &&
+                    kotlin.math.abs(it.box.centerX() - line.box.centerX()) < width * 0.12f
+            }
+            if (i < 0) merged.add(line) else merged[i] = OcrLine(
+                merged[i].text + " " + line.text,
+                android.graphics.Rect(merged[i].box).apply { union(line.box) })
+        }
         val rows = mutableListOf<MutableList<OcrLine>>()
-        for (line in candidates.sortedBy { it.box.centerY() }) {
+        for (line in merged.sortedBy { it.box.centerY() }) {
             val row = rows.firstOrNull {
                 kotlin.math.abs(it.map { item -> item.box.centerY() }.average().toInt() - line.box.centerY()) <= height * ROW_TOLERANCE
             }

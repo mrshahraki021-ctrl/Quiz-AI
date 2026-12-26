@@ -12,3 +12,5 @@ captures/
 *.keystore
 secrets.properties
 .env
+node_modules/
+backend/cloudflare-worker/dist/

@@ -69,16 +69,18 @@ class AnswerOverlayService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun showOverlay(text: String) {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 14, 18, 16)
+            setPadding(dp(16), dp(10), dp(16), dp(14))
             background = GradientDrawable().apply {
-                colors = intArrayOf(Color.argb(222, 28, 43, 58), Color.argb(232, 10, 18, 28))
+                colors = intArrayOf(Color.argb(245, 12, 44, 40), Color.argb(248, 6, 11, 20))
                 orientation = GradientDrawable.Orientation.TOP_BOTTOM
-                cornerRadius = 42f
-                setStroke(2, Color.argb(150, 199, 243, 107))
+                cornerRadius = dp(24).toFloat()
+                setStroke(2, Color.argb(130, 61, 245, 160))
             }
         }
 
@@ -88,10 +90,10 @@ class AnswerOverlayService : Service() {
         }
         val title = TextView(this).apply {
             this.text = "⠿  QuizAI  •  پاسخ"
-            setTextColor(Color.rgb(199, 243, 107))
+            setTextColor(Color.rgb(61, 245, 160))
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(8, 10, 8, 10)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         val close = Button(this).apply {
@@ -99,9 +101,14 @@ class AnswerOverlayService : Service() {
             textSize = 18f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
-            setOnClickListener { stopSelf() }
+            setPadding(0, 0, 0, 0)
+            setOnClickListener {
+                startService(Intent(this@AnswerOverlayService, ScreenCaptureService::class.java)
+                    .setAction(ScreenCaptureService.ACTION_STOP))
+                stopSelf()
+            }
         }
-        header.addView(close, LinearLayout.LayoutParams(42, 42))
+        header.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(header)
 
         answerView = TextView(this).apply {
@@ -110,10 +117,10 @@ class AnswerOverlayService : Service() {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             textSize = 24f
-            minHeight = 62
+            minHeight = dp(52)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(4, 16, 4, 8)
-            maxWidth = 900
+            maxLines = 3
         }
         root.addView(answerView)
         answerView?.alpha = 0f
@@ -126,9 +133,9 @@ class AnswerOverlayService : Service() {
             setTextColor(Color.rgb(8, 13, 20))
             typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
-                colors = intArrayOf(Color.rgb(199, 243, 107), Color.rgb(130, 205, 126))
+                colors = intArrayOf(Color.rgb(61, 245, 160), Color.rgb(92, 225, 230))
                 orientation = GradientDrawable.Orientation.LEFT_RIGHT
-                cornerRadius = 22f
+                cornerRadius = dp(16).toFloat()
             }
             setOnClickListener {
                 if (!isEnabled) return@setOnClickListener
@@ -136,23 +143,21 @@ class AnswerOverlayService : Service() {
                 this.text = "در حال بررسی سؤال…"
                 removeHighlight()
                 answerView?.text = "در حال گرفتن تصویر و تشخیص متن سؤال…"
-                try {
-                    startService(Intent(this@AnswerOverlayService, ScreenCaptureService::class.java)
-                        .setAction(ScreenCaptureService.ACTION_CAPTURE_NOW))
-                } catch (error: Exception) {
-                    isEnabled = true
-                    this.text = "تلاش دوباره"
-                    answerView?.text = error.message ?: "شروع دریافت تصویر ناموفق بود."
-                }
+                // Hide the panel so it never ends up inside the OCR frame.
+                overlayRoot?.alpha = 0f
+                postDelayed({
+                    com.quizai.QuizPipeline.tap(this@AnswerOverlayService)
+                }, 120L)
+                postDelayed({ overlayRoot?.alpha = 1f }, 650L)
             }
         }
-        root.addView(captureButton, LinearLayout.LayoutParams(-2, 48).apply {
+        root.addView(captureButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = 10
-            leftMargin = 12
-            rightMargin = 12
+            topMargin = dp(6)
+            leftMargin = 0
+            rightMargin = 0
         })
-        captureButton?.setPadding(28, 0, 28, 0)
+        captureButton?.setAllCaps(false)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -162,7 +167,7 @@ class AnswerOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = 96
+            y = dp(36)
             val density = resources.displayMetrics.density
             width = minOf(
                 resources.displayMetrics.widthPixels - (32 * density).toInt(),
@@ -222,7 +227,9 @@ class AnswerOverlayService : Service() {
             right <= left || bottom <= top
         ) return
 
-        val metrics = resources.displayMetrics
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        windowManager?.defaultDisplay?.getRealMetrics(metrics)
         val x = (metrics.widthPixels * left / 1000f).toInt()
         val y = (metrics.heightPixels * top / 1000f).toInt()
         val width = (metrics.widthPixels * (right - left) / 1000f).toInt().coerceAtLeast(24)
@@ -231,7 +238,7 @@ class AnswerOverlayService : Service() {
             background = GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
                 cornerRadius = 18f
-                setStroke(6, Color.rgb(45, 235, 130))
+                setStroke(dp(3), Color.rgb(61, 245, 160))
             }
         }
         val params = WindowManager.LayoutParams(
@@ -253,7 +260,7 @@ class AnswerOverlayService : Service() {
             // Briefly confirm the selected option, then leave only the answer panel visible.
             Handler(Looper.getMainLooper()).postDelayed({
                 if (highlightView === outline) removeHighlight()
-            }, 1200L)
+            }, 2500L)
         }
     }
 

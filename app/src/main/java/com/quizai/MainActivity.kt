@@ -22,6 +22,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,27 +60,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Ink = Color(0xFF080D14)
-private val Panel = Color(0xFF121D2A)
-private val PanelRaised = Color(0xFF1A2939)
-private val Violet = Color(0xFFFF936D)
-private val Cyan = Color(0xFF91E5D2)
-private val Muted = Color(0xFF9BAABD)
+private val Ink = Color(0xFF060B14)
+private val Panel = Color(0xFF0F1A2B)
+private val PanelRaised = Color(0xFF17263D)
+private val Violet = Color(0xFFFFC857)
+private val Cyan = Color(0xFF5CE1E6)
+private val Muted = Color(0xFF8FA3BF)
 private val White = Color(0xFFF4F7FA)
-private val Melon = Color(0xFFFF936D)
-private val Leaf = Color(0xFFC7F36B)
-private val Lime = Color(0xFFC7F36B)
+private val Melon = Color(0xFFFFC857)
+private val Leaf = Color(0xFF3DF5A0)
+private val Lime = Color(0xFF3DF5A0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        QuizPipeline.init(this)
+        window.statusBarColor = android.graphics.Color.rgb(8, 20, 38)
+        window.navigationBarColor = android.graphics.Color.rgb(10, 18, 32)
         setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
             ) {
                 MaterialTheme(colorScheme = darkColorScheme(
                     primary = Violet, secondary = Cyan, background = Ink,
-                    surface = Panel, onPrimary = White, onBackground = White, onSurface = White
+                    surface = Panel, onPrimary = Ink, onBackground = White, onSurface = White
                 )) { QuizAiApp() }
             }
         }
@@ -86,12 +92,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun QuizAiApp() {
-    var tab by remember { mutableIntStateOf(0) }
-    var studio by remember { mutableStateOf(false) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    var studio by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Scaffold(
         containerColor = Ink,
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0D1520), tonalElevation = 0.dp) {
+            NavigationBar(containerColor = Color(0xFF0A1220), tonalElevation = 0.dp) {
                 listOf(
                     Triple("خانه", Icons.Rounded.Home, 0),
                     Triple("تاریخچه", Icons.Rounded.History, 1),
@@ -104,7 +110,7 @@ private fun QuizAiApp() {
                         label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Lime, selectedTextColor = Lime,
-                            indicatorColor = Color(0xFF26372E),
+                            indicatorColor = Color(0xFF12382B),
                             unselectedIconColor = Muted, unselectedTextColor = Muted
                         )
                     )
@@ -114,7 +120,7 @@ private fun QuizAiApp() {
     ) { padding ->
         Box(
             Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF0A111B), Ink, Color(0xFF101D27))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF081426), Ink, Color(0xFF04070D))))
                 .padding(padding)
         ) {
             AnimatedContent(if (studio) "studio" else tab.toString(), label = "navigation") { page ->
@@ -151,7 +157,7 @@ private fun HomeScreen(onStart: () -> Unit) {
                 Text("MAJOR • SMART ASSISTANT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             }
             Row(
-                Modifier.clip(CircleShape).background(Color(0xFF18352B))
+                Modifier.clip(CircleShape).background(Color(0xFF0F3326))
                     .border(1.dp, Lime.copy(alpha = .25f), CircleShape).padding(horizontal = 11.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -163,14 +169,16 @@ private fun HomeScreen(onStart: () -> Unit) {
         Spacer(Modifier.height(26.dp))
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF1B3445), Color(0xFF1C302D), Color(0xFF33252D))))
+                .background(Brush.linearGradient(listOf(Color(0xFF0E3B2E), Color(0xFF0C2A33), Color(0xFF101B3A))))
                 .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(32.dp)).padding(22.dp)
         ) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 5.dp)
-                    .size(104.dp).scale(pulse).clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Lime.copy(alpha = .23f), Violet.copy(alpha = .08f), Color.Transparent)))
-            )
+            Canvas(Modifier.matchParentSize()) {
+                val line = Color.White.copy(alpha = .08f)
+                val center = Offset(size.width * .12f, size.height * .22f)
+                drawCircle(line, size.width * .22f * pulse, center, style = Stroke(2.dp.toPx()))
+                drawCircle(Lime.copy(alpha = .5f), 4.dp.toPx(), center)
+                drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx())
+            }
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Bolt, null, tint = Lime, modifier = Modifier.size(19.dp))
@@ -249,7 +257,7 @@ private fun HomeScreen(onStart: () -> Unit) {
         FeatureCard(Icons.Rounded.MyLocation, "انتخاب دقیق گزینه", "پاسخ همراه با موقعیت گزینه برمی‌گردد تا پنل شناور بتواند آن را مشخص کند.", Cyan)
         Spacer(Modifier.height(18.dp))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF14241F))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF0C2420))
                 .border(1.dp, Leaf.copy(alpha = .18f), RoundedCornerShape(20.dp)).padding(15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -287,99 +295,9 @@ private fun MetricCard(
 @Composable
 private fun StudioScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf("برای دریافت یک تصویر از صفحه، دکمه زیر را بزن.") }
-    var busy by remember { mutableStateOf(false) }
-    var monitoring by remember { mutableStateOf(false) }
-    var recognized by remember { mutableStateOf<QuizQuestion?>(null) }
-    var answer by remember { mutableStateOf<QuizAnswer?>(null) }
-    var ocrDurationMs by remember { mutableLongStateOf(0L) }
-    var totalDurationMs by remember { mutableLongStateOf(0L) }
-    val recognizer = remember { QuestionTextRecognizer() }
-    val history = remember { QuizHistoryStore(context) }
-
-    fun processCapture(path: String) {
-        if (busy) {
-            runCatching { java.io.File(path).delete() }
-            return
-        }
-        busy = true
-        scope.launch {
-            val totalStartedAt = android.os.SystemClock.elapsedRealtime()
-            answer = null
-            status = "تصویر دریافت شد؛ در حال آماده‌سازی تحلیل…"
-            var bitmap: android.graphics.Bitmap? = null
-            try {
-                bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path) }
-                    ?: error("تصویر دریافت‌شده قابل خواندن نیست.")
-                status = "در حال تشخیص متن تصویر…"
-                val ocrStartedAt = android.os.SystemClock.elapsedRealtime()
-                val question = runCatching { recognizer.recognize(bitmap!!) }
-                    .getOrElse { QuizQuestion("", emptyList(), "") }
-                ocrDurationMs = android.os.SystemClock.elapsedRealtime() - ocrStartedAt
-                recognized = question
-                val normalizedText = question.rawText.lowercase().replace(Regex("\\s+"), " ").trim()
-                if (normalizedText.isBlank()) error("متن انگلیسی سؤال تشخیص داده نشد؛ صفحه را واضح‌تر نمایش بده.")
-                if (question.options.size < 2) error("گزینه‌های سؤال به‌طور کامل تشخیص داده نشدند؛ کمی صبر کن تا متن واضح شود.")
-
-                val cachedAnswer = withContext(Dispatchers.IO) { history.findAnswer(question) }
-                val resultAnswer = if (cachedAnswer != null) {
-                    status = "سؤال تکراری شناسایی شد؛ پاسخ از حافظه گوشی آماده شد."
-                    cachedAnswer
-                } else {
-                    if (BuildConfig.QUIZAI_API_URL.isBlank()) error("نشانی سرویس هوش مصنوعی تنظیم نشده است.")
-                    status = "متن سؤال تشخیص داده شد؛ در حال دریافت پاسخ سریع…"
-                    withContext(Dispatchers.IO) {
-                        QuizAnalysisClient(BuildConfig.QUIZAI_API_URL).analyze(question).getOrThrow()
-                    }
-                }
-                totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
-                val networkDurationMs = if (resultAnswer.fromCache) 0L
-                    else (resultAnswer.requestDurationMs - resultAnswer.serverProcessingMs).coerceAtLeast(0L)
-                answer = resultAnswer
-                history.add(question, resultAnswer, ocrDurationMs, networkDurationMs, totalDurationMs)
-                    status = if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true) || resultAnswer.confidence < 0.35) {
-                        "تصویر تحلیل شد، اما سؤال یا گزینه‌ها برای پاسخ مطمئن کافی نبودند."
-                    } else {
-                        "پاسخ آماده شد و در پنل شناور نمایش داده شد."
-                    }
-                    if (Settings.canDrawOverlays(context)) {
-                        val overlayIntent = Intent(context, AnswerOverlayService::class.java)
-                            .putExtra(
-                                AnswerOverlayService.EXTRA_ANSWER,
-                                if (resultAnswer.optionLabel.equals("UNKNOWN", ignoreCase = true)) "پاسخ نامشخص"
-                                else resultAnswer.answerText.ifBlank { resultAnswer.optionLabel }
-                            )
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_LEFT, resultAnswer.optionBounds?.left ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_TOP, resultAnswer.optionBounds?.top ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_RIGHT, resultAnswer.optionBounds?.right ?: -1)
-                            .putExtra(AnswerOverlayService.EXTRA_BOUNDS_BOTTOM, resultAnswer.optionBounds?.bottom ?: -1)
-                        ContextCompat.startForegroundService(context, overlayIntent)
-                    } else {
-                        status = "پاسخ آماده شد؛ برای نمایش پنل روی برنامه‌های دیگر، مجوز پنل شناور را فعال کن."
-                    }
-            } catch (error: Exception) {
-                totalDurationMs = android.os.SystemClock.elapsedRealtime() - totalStartedAt
-                val message = error.message ?: "در پردازش تصویر خطایی رخ داد."
-                status = message
-                if (Settings.canDrawOverlays(context)) {
-                    val overlayError = Intent(context, AnswerOverlayService::class.java)
-                        .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
-                    runCatching { ContextCompat.startForegroundService(context, overlayError) }
-                }
-            } finally {
-                bitmap?.recycle()
-                runCatching { java.io.File(path).delete() }
-                busy = false
-                runCatching {
-                    context.startService(
-                        Intent(context, ScreenCaptureService::class.java)
-                            .setAction(ScreenCaptureService.ACTION_CAPTURE_COMPLETE)
-                    )
-                }
-            }
-        }
-    }
+    var status by QuizPipeline::status
+    var busy by QuizPipeline::busy
+    var monitoring by QuizPipeline::monitoring
 
     val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
@@ -401,49 +319,6 @@ private fun StudioScreen(onBack: () -> Unit) {
         }
     }
 
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                when (intent?.action) {
-                    ScreenCaptureService.ACTION_CAPTURE_READY -> {
-                        val path = intent.getStringExtra(ScreenCaptureService.EXTRA_FILE_PATH)
-                        if (!path.isNullOrBlank()) processCapture(path)
-                    }
-                    ScreenCaptureService.ACTION_CAPTURE_STATUS -> {
-                        status = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "آماده دریافت سؤال با دکمه شناور هستم."
-                        monitoring = true
-                    }
-                    ScreenCaptureService.ACTION_CAPTURE_STOPPED -> {
-                        monitoring = false
-                        status = "دریافت تصویر متوقف شد."
-                    }
-                    ScreenCaptureService.ACTION_CAPTURE_FAILED -> {
-                        val message = intent.getStringExtra(ScreenCaptureService.EXTRA_ERROR_MESSAGE) ?: "دریافت تصویر ناموفق بود."
-                        status = message
-                        busy = false
-                        if (Settings.canDrawOverlays(context)) {
-                            val overlayError = Intent(context, AnswerOverlayService::class.java)
-                                .putExtra(AnswerOverlayService.EXTRA_ANSWER, message)
-                            ContextCompat.startForegroundService(context, overlayError)
-                        }
-                    }
-                }
-            }
-        }
-        val filter = IntentFilter().apply {
-            addAction(ScreenCaptureService.ACTION_CAPTURE_READY)
-            addAction(ScreenCaptureService.ACTION_CAPTURE_FAILED)
-            addAction(ScreenCaptureService.ACTION_CAPTURE_STATUS)
-            addAction(ScreenCaptureService.ACTION_CAPTURE_STOPPED)
-        }
-        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else { @Suppress("DEPRECATION") context.registerReceiver(receiver, filter) }
-        onDispose {
-            runCatching { context.unregisterReceiver(receiver) }
-            recognizer.close()
-        }
-    }
-
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -455,7 +330,7 @@ private fun StudioScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(18.dp))
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF1B3445), Color(0xFF20362F), Color(0xFF302630))))
+                .background(Brush.linearGradient(listOf(Color(0xFF0E3B2E), Color(0xFF0C2A33), Color(0xFF101B3A))))
                 .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(28.dp)).padding(20.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -504,6 +379,8 @@ private fun StudioScreen(onBack: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Text(status, color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(20.dp))
     }
 }
