@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-ci-${{ github.ref }}
@@ -16,13 +16,45 @@ concurrency:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Validate and build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract RC3 source archive when present
+        run: |
+          if [ -f QuizAI-v0.7.0-rc3-source.zip ]; then
+            python3 - <<'PY'
+            from pathlib import Path, PurePosixPath
+            from zipfile import ZipFile
+            import shutil
+
+            archive = Path("QuizAI-v0.7.0-rc3-source.zip")
+            with ZipFile(archive) as zf:
+                entries = zf.infolist()
+                if not entries:
+                    raise SystemExit("RC3 source archive is empty")
+                for item in entries:
+                    path = PurePosixPath(item.filename)
+                    if path.is_absolute() or ".." in path.parts:
+                        raise SystemExit(f"Unsafe archive path: {item.filename}")
+                for item in entries:
+                    if item.is_dir():
+                        continue
+                    dest = Path(*PurePosixPath(item.filename).parts)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    with zf.open(item) as src, dest.open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+            print(f"Extracted {len(entries)} RC3 archive entries.")
+            PY
+          else
+            echo "No RC3 archive; building checked-out source."
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -48,13 +80,27 @@ jobs:
       - name: Verify Gradle
         run: gradle --version
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Run unit tests and build debug APK
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: QuizAI-debug-${{ github.run_number }}
+          name: QuizAI-v0.7.0-rc3-debug-${{ github.run_number }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit extracted RC3 source to validation branch
+        if: success() && hashFiles('QuizAI-v0.7.0-rc3-source.zip') != ''
+        run: |
+          rm QuizAI-v0.7.0-rc3-source.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted source changes to commit."
+            exit 0
+          fi
+          git commit -m "Import QuizAI v0.7.0 RC3 source for validation"
+          git push origin HEAD:feature/v0.7.0-rc3-validation
