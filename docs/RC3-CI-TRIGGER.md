@@ -1,1 +1,1 @@
-Temporary commit marker to start the RC3 validation workflow. The archive is extracted and tested only on this validation branch.
+Temporary commit marker to restart RC3 validation after replacing the inline ZIP extraction block with a dedicated, path-checked Python script. The archive is extracted and tested only on this validation branch.
