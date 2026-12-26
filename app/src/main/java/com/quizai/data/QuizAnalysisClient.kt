@@ -9,14 +9,27 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Text-only request client with one bounded retry for transient network/provider failures. */
 class QuizAnalysisClient(
     private val endpoint: String,
-    private val connectTimeoutMs: Int = 5000,
-    private val readTimeoutMs: Int = 15000
+    private val connectTimeoutMs: Int = 3000,
+    private val readTimeoutMs: Int = 8000
 ) {
-    fun analyze(question: QuizQuestion): Result<QuizAnswer> = runCatching {
+    suspend fun analyze(question: QuizQuestion): QuizAnswer = suspendCancellableCoroutine { continuation ->
+        val connection = AtomicReference<HttpURLConnection>()
+        // Disconnecting unblocks the socket; resuming does not wait for the thread.
+        continuation.invokeOnCancellation { thread { connection.get()?.disconnect() } }
+        thread {
+            val result = runCatching { request(question, connection) { continuation.isActive } }
+            if (continuation.isActive) continuation.resumeWith(result)
+        }
+    }
+
+    private fun request(question: QuizQuestion, current: AtomicReference<HttpURLConnection>, active: () -> Boolean): QuizAnswer {
         require(endpoint.startsWith("https://")) { "آدرس امن سرویس تحلیل تنظیم نشده است." }
         val rawText = question.rawText.trim()
         require(rawText.isNotBlank()) { "متن سؤال از تصویر تشخیص داده نشد." }
@@ -44,14 +57,16 @@ class QuizAnalysisClient(
         }
         val requestBody = payload.toString().toByteArray(Charsets.UTF_8)
         var lastTransientError: Exception? = null
+        val startedAt = SystemClock.elapsedRealtime()
 
         for (attempt in 0..1) {
             try {
-                return@runCatching executeRequest(requestBody)
+                check(active()) { "cancelled" }
+                return executeRequest(requestBody, startedAt, current, active)
             } catch (error: Exception) {
-                val retryable = error is IOException
+                val retryable = isTransient(error)
                 if (!retryable || attempt == 1) {
-                    if (retryable) {
+                    if (error is IOException) {
                         throw IllegalStateException(
                             "ارتباط با سرویس موقتاً ناپایدار است. پس از فعال شدن دکمه، دوباره تلاش کن."
                         )
@@ -59,16 +74,17 @@ class QuizAnalysisClient(
                     throw error
                 }
                 lastTransientError = error
-                Thread.sleep(650L)
+                Thread.sleep(300L)
             }
         }
         throw IllegalStateException("ارتباط با سرویس موقتاً ناپایدار است.", lastTransientError)
     }
 
-    private fun executeRequest(requestBody: ByteArray): QuizAnswer {
-        val requestStartedAt = SystemClock.elapsedRealtime()
+    private fun executeRequest(requestBody: ByteArray, startedAt: Long, current: AtomicReference<HttpURLConnection>, active: () -> Boolean): QuizAnswer {
         val connection = URL(endpoint).openConnection() as HttpURLConnection
+        current.set(connection)
         try {
+            check(active()) { "cancelled" }
             connection.requestMethod = "POST"
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
@@ -82,10 +98,7 @@ class QuizAnalysisClient(
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (status in listOf(408, 429, 500, 502, 503, 504)) {
-                throw IOException("Temporary analysis service response: $status")
-            }
-            check(status in 200..299) { "سرویس تحلیل نتوانست سؤال را پردازش کند." }
+            if (status !in 200..299) throw HttpStatusException(status)
             val json = JSONObject(body)
             val label = json.optString("optionLabel").trim()
             check(label.isNotBlank()) { "هوش مصنوعی گزینه مشخصی برنگرداند." }
@@ -104,7 +117,7 @@ class QuizAnalysisClient(
                 explanation = json.optString("explanation"),
                 confidence = json.optDouble("confidence", 0.0).coerceIn(0.0, 1.0),
                 optionBounds = bounds,
-                requestDurationMs = SystemClock.elapsedRealtime() - requestStartedAt,
+                requestDurationMs = SystemClock.elapsedRealtime() - startedAt,
                 serverProcessingMs = json.optLong("serverProcessingMs", 0L).coerceAtLeast(0L),
                 fromEdgeCache = json.optBoolean("cacheHit", false)
             )

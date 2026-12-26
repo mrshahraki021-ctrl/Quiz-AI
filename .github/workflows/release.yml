@@ -1,4 +1,4 @@
-name: Publish QuizAI v0.6.4
+name: Publish QuizAI v0.7.0
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "LICENSE"
+      - "README.md"
+      - "app/build.gradle.kts"
 
 permissions:
   contents: write
@@ -41,37 +43,37 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Build release APK
+      - name: Build debug APK
         run: |
           gradle --no-daemon --stacktrace :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk QuizAI-v0.6.4.apk
+          cp app/build/outputs/apk/debug/app-debug.apk QuizAI-v0.7.0.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.4
+          tag_name: v0.7.0
           target_commitish: ${{ github.sha }}
-          name: QuizAI v0.6.4
+          name: QuizAI v0.7.0
           body: |
-            ## QuizAI v0.6.4
+            ## QuizAI v0.7.0
 
-            First public release of QuizAI for **Football Quiz – Major (offline text quiz mode)**.
+            Stable release of QuizAI for **Football Quiz – Major (offline text quiz mode)**.
 
             ### Highlights
-            - User-triggered screen capture and OCR; no continuous scanning.
-            - Floating answer panel and temporary answer highlighting.
-            - Protection against overlapping requests.
-            - One controlled retry for selected transient network and gateway errors.
-            - Improved timeout handling and Persian error messages.
+            - Retains numeric-only answer choices, including years, scores, percentages and counts.
+            - Retains mixed text-and-number choices such as "12 goals" and "World Cup 1998".
+            - Improves OCR answer candidate filtering.
+            - Includes RC3 request lifecycle, cancellation and retry-safety improvements.
+            - Keeps user-triggered screen capture and on-device OCR; no continuous scanning.
 
             ### Installation
-            Download QuizAI-v0.6.4.apk below and install it on Android 8.0 (API 26) or newer. Android may ask you to allow installation from your browser or file manager.
+            Download QuizAI-v0.7.0.apk below and install it on Android 8.0 (API 26) or newer. Android may ask you to allow installation from your browser or file manager.
 
-            This is a debug-signed APK intended for direct testing and sideloading. It is not a Play Store release.
+            This is a debug-signed APK intended for direct sideloading. It is not a Play Store release.
 
             Source code is available in this repository under the MIT License.
-          files: QuizAI-v0.6.4.apk
+          files: QuizAI-v0.7.0.apk
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
-          overwrite_files: true
+          overwrite_files: false
