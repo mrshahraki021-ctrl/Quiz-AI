@@ -21,7 +21,7 @@
 
 ## Current release
 
-- Version: **0.6.4**
+- Version: **0.7.0**
 - Android package: `com.quizai`
 - Minimum Android version: **Android 8.0 (API 26)**
 - Target SDK: **36**
@@ -31,7 +31,7 @@
 
 ## Download
 
-Download **[QuizAI v0.6.4 for Android](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases/download/v0.6.4/QuizAI-v0.6.4.apk)**, or browse the [Releases page](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases) for all versions.
+Download **[QuizAI v0.7.0 for Android](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases/download/v0.7.0/QuizAI-v0.7.0.apk)**, or browse the [Releases page](https://github.com/mrshahraki021-ctrl/Quiz-AI/releases) for all versions.
 
 For development builds, open [GitHub Actions](https://github.com/mrshahraki021-ctrl/Quiz-AI/actions), choose the latest successful **Android CI** run, and download its `QuizAI-debug-*` artifact. CI artifacts are temporary and expire; use Releases for stable downloads.
 
