@@ -20,6 +20,15 @@ import kotlinx.coroutines.ensureActive
  * Extracts question and unlabelled answer cards from screen geometry.
  * OCR stays on-device; each option receives a stable ordinal label and normalized card bounds.
  */
+/**
+ * Numeric-only answers (years, scores, percentages and counts) are valid choices.
+ * Keep one-character choices too; reject only blank, oversized and Hint labels.
+ */
+internal fun isAnswerCandidateText(value: String): Boolean {
+    val text = value.trim()
+    return text.length in 1..80 && !text.matches(Regex("(?i)^hint\\s*\\d*$"))
+}
+
 class QuestionTextRecognizer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
@@ -110,9 +119,7 @@ class QuestionTextRecognizer {
             val cy = line.box.centerY()
             cy >= height * ANSWER_REGION_TOP &&
                 cy <= height * ANSWER_REGION_BOTTOM &&
-                line.text.length in 2..80 &&
-                !line.text.matches(Regex("(?i)^hint\\s*\\d*$")) &&
-                !line.text.matches(Regex("^\\d{1,3}$"))
+                isAnswerCandidateText(line.text)
         }
 
         // A wrapped answer is one option, not two.
