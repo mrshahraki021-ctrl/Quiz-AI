@@ -27,6 +27,7 @@ jobs:
           fetch-depth: 0
 
       - name: Extract RC3 source archive when present
+        shell: bash
         run: |
           if [ -f QuizAI-v0.7.0-rc3-source.zip ]; then
             python3 - <<'PY'
@@ -51,7 +52,7 @@ jobs:
                     with zf.open(item) as src, dest.open("wb") as dst:
                         shutil.copyfileobj(src, dst)
             print(f"Extracted {len(entries)} RC3 archive entries.")
-            PY
+          PY
           else
             echo "No RC3 archive; building checked-out source."
           fi
@@ -93,6 +94,7 @@ jobs:
 
       - name: Commit extracted RC3 source to validation branch
         if: success() && hashFiles('QuizAI-v0.7.0-rc3-source.zip') != ''
+        shell: bash
         run: |
           rm QuizAI-v0.7.0-rc3-source.zip
           git config user.name "github-actions[bot]"
