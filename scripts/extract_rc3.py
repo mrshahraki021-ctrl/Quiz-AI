@@ -20,13 +20,18 @@ with ZipFile(archive) as zf:
         if stat.S_ISLNK(mode):
             raise SystemExit(f"Symbolic links are not allowed: {item.filename}")
 
+    extracted = 0
     for item in entries:
         if item.is_dir():
             continue
         rel = PurePosixPath(item.filename)
+        # Keep repository automation under review; do not replace branch CI workflows from the archive.
+        if rel.parts[:2] == (".github", "workflows"):
+            continue
         destination = Path(*rel.parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
         with zf.open(item) as source, destination.open("wb") as target:
             shutil.copyfileobj(source, target)
+        extracted += 1
 
-print(f"Extracted {len(entries)} RC3 archive entries.")
+print(f"Extracted {extracted} source files from {len(entries)} archive entries.")
